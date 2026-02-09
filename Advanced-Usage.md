@@ -1,0 +1,665 @@
+# Advanced Usage
+
+Advanced features and CLI options for power users.
+
+## Table of Contents
+
+- [Validating Code Example Style](#validating-code-example-style)
+- [Documentation Coverage Statistics](#documentation-coverage-statistics)
+- [Running Specific Validators](#running-specific-validators)
+- [CLI Options Reference](#cli-options-reference)
+- [JSON Output Format](#json-output-format)
+- [Output Formatting](#output-formatting)
+- [Exit Codes](#exit-codes)
+
+## Validating Code Example Style
+
+The `Tags/ExampleStyle` validator ensures code examples in `@example` tags follow your project's style guidelines using RuboCop or StandardRB.
+
+### Requirements
+
+- RuboCop or StandardRB gem must be installed in your project
+- Validator auto-detects which linter to use based on your project setup
+
+### Enable the Validator
+
+```yaml
+# .yard-lint.yml
+Tags/ExampleStyle:
+  Enabled: true
+```
+
+The validator will automatically:
+- Detect RuboCop or StandardRB from your project
+- Use your project's `.rubocop.yml` or `.standard.yml` configuration
+- Report style offenses in code examples
+
+### Skipping Specific Examples
+
+For examples intentionally showing bad code (anti-patterns, common mistakes):
+
+```ruby
+# @example Bad code (skip-lint)
+#   user = User.new("invalid")
+```
+
+Or use inline RuboCop directives:
+
+```ruby
+# @example
+#   # rubocop:disable Style/StringLiterals
+#   user = User.new("invalid")
+#   # rubocop:enable Style/StringLiterals
+```
+
+### Advanced Configuration
+
+```yaml
+Tags/ExampleStyle:
+  Enabled: true
+  Linter: auto  # Options: 'auto', 'rubocop', 'standard', 'none'
+
+  # Patterns to skip (regex)
+  SkipPatterns:
+    - '/skip-lint/i'
+    - '/bad code/i'
+    - '/anti-pattern/i'
+
+  # Override default disabled cops (replaces entire list)
+  DisabledCops:
+    - 'Style/FrozenStringLiteralComment'
+    - 'Layout/TrailingEmptyLines'
+    - 'Style/SomeCustomCop'
+```
+
+### Linter Detection
+
+**Auto mode** (default):
+1. Checks for StandardRB gem → uses Standard if found
+2. Checks for RuboCop gem → uses RuboCop if found
+3. Warns if neither found
+
+**Force specific linter**:
+```yaml
+Tags/ExampleStyle:
+  Linter: rubocop  # or 'standard'
+```
+
+### Default Disabled Cops
+
+Some cops are automatically disabled for examples because they don't make sense:
+- `Style/FrozenStringLiteralComment` - Examples don't need magic comments
+- `Layout/TrailingEmptyLines` - Examples are extracted snippets
+- Additional cops based on linter
+
+### Example Violations
+
+```ruby
+# Bad: Style violations in example
+# @example Create a user
+#   user = User.new("John", "john@example.com")  # Single quotes preferred
+#   if user.valid?
+#     user.save
+#   end
+```
+
+Output:
+```
+lib/user.rb:10: [convention] Style violation in example: Use single quotes
+lib/user.rb:11: [convention] Style violation in example: Favor modifier if usage
+```
+
+### Best Practices
+
+**1. Enable for public APIs**:
+```yaml
+Tags/ExampleStyle:
+  Enabled: true
+  Exclude:
+    - 'lib/internal/**/*'
+    - 'spec/**/*'
+```
+
+**2. Use skip-lint for intentional violations**:
+```ruby
+# @example Common mistake (skip-lint)
+#   # This shows what NOT to do
+#   user = User.new(name)  # Missing required email parameter
+```
+
+**3. Keep examples short**:
+```ruby
+# Good: Concise examples
+# @example
+#   user = User.create(name: 'John', email: 'john@example.com')
+
+# Bad: Long examples (use external files instead)
+# @example
+#   # 50 lines of code...
+```
+
+### Note
+
+This validator is **opt-in** (disabled by default). Style violations have `convention` severity by default and won't fail CI unless your `FailOnSeverity` is set to `convention`.
+
+## Documentation Coverage Statistics
+
+Monitor and enforce minimum documentation coverage thresholds.
+
+### Show Coverage Statistics
+
+```bash
+yard-lint lib/ --stats
+```
+
+Output:
+```
+Documentation Coverage: 85.5%
+  Total objects:      120
+  Documented:         102
+  Undocumented:       18
+
+120 files inspected, 18 offenses detected
+```
+
+### Enforce Minimum Coverage
+
+```bash
+# Fail if coverage is below 80%
+yard-lint lib/ --min-coverage 80
+
+# Combine with diff mode
+yard-lint lib/ --diff main --min-coverage 90
+```
+
+**Exit behavior**:
+- Exit code 0 if coverage ≥ threshold
+- Exit code 1 if coverage < threshold
+
+### Configuration File
+
+```yaml
+# .yard-lint.yml
+AllValidators:
+  MinCoverage: 80.0  # Minimum coverage percentage (0-100)
+```
+
+**Note**: CLI `--min-coverage` flag overrides config file setting.
+
+### CI/CD Pipeline Example
+
+```yaml
+name: Documentation Quality
+on: [pull_request]
+
+jobs:
+  coverage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check documentation coverage for new code
+        run: |
+          bundle exec yard-lint \
+            lib/ \
+            --diff origin/${{ github.base_ref }} \
+            --min-coverage 90 \
+            --quiet
+```
+
+### Coverage Calculation
+
+**What's counted**:
+- Classes
+- Modules
+- Methods (public, protected, private based on YARD options)
+- Constants
+
+**What's excluded**:
+- Files matching global `Exclude` patterns
+- Methods matching `ExcludedMethods` patterns
+- Objects in files with syntax errors
+
+### Quiet Mode with Coverage
+
+Show only summary with coverage:
+
+```bash
+yard-lint lib/ --quiet --min-coverage 80
+```
+
+Output:
+```
+Documentation Coverage: 85.5%
+  Total objects:      120
+  Documented:         102
+  Undocumented:       18
+
+120 files inspected, 18 offenses detected
+```
+
+### Progressive Coverage Enforcement
+
+Start low, increase over time:
+
+```yaml
+# Month 1
+AllValidators:
+  MinCoverage: 50.0
+
+# Month 2
+AllValidators:
+  MinCoverage: 60.0
+
+# Month 3
+AllValidators:
+  MinCoverage: 70.0
+```
+
+### Performance Notes
+
+- Coverage calculation is optimized with auto-cleanup of temp directories
+- Works efficiently even on large codebases (10,000+ files)
+- Combine with `--diff` for faster checks on large projects
+
+## Running Specific Validators
+
+Run only specific validators using the `--only` option.
+
+### Basic Usage
+
+```bash
+# Run only one validator
+yard-lint lib/ --only Tags/TypeSyntax
+
+# Run multiple validators (comma-separated)
+yard-lint lib/ --only Tags/Order,Tags/TypeSyntax
+```
+
+### Use Cases
+
+**1. Debugging specific violations**:
+```bash
+# Focus on one validator to understand violations
+yard-lint lib/ --only Documentation/UndocumentedObjects
+```
+
+**2. Gradual adoption**:
+```bash
+# Week 1: Fix type syntax only
+yard-lint lib/ --only Tags/TypeSyntax
+
+# Week 2: Add tag order
+yard-lint lib/ --only Tags/TypeSyntax,Tags/Order
+```
+
+**3. Focused CI checks**:
+```bash
+# Pre-commit: Only critical validators
+yard-lint lib/ --staged --only Warnings/UnknownTag,Warnings/InvalidTagFormat
+
+# CI: All validators
+yard-lint lib/ --diff main
+```
+
+**4. Performance testing**:
+```bash
+# Test which validators are slow
+time yard-lint lib/ --only Documentation/UndocumentedObjects
+time yard-lint lib/ --only Tags/ExampleStyle
+```
+
+### Combine with Other Options
+
+```bash
+# Specific validators + diff mode
+yard-lint lib/ --only Documentation/UndocumentedObjects --diff main
+
+# Specific validators + JSON output
+yard-lint lib/ --only Tags/TypeSyntax --format json
+
+# Specific validators + coverage
+yard-lint lib/ --only Documentation/UndocumentedObjects --stats
+```
+
+### List Available Validators
+
+```bash
+# See all available validators
+yard-lint --list-validators
+```
+
+Output:
+```
+Available validators:
+  Documentation/UndocumentedObjects
+  Documentation/UndocumentedMethodArguments
+  Documentation/UndocumentedBooleanMethods
+  Tags/Order
+  Tags/InvalidTypes
+  Tags/TypeSyntax
+  ...
+```
+
+## CLI Options Reference
+
+Complete reference of all command-line options.
+
+### Basic Options
+
+```bash
+yard-lint [options] PATH
+```
+
+| Option | Description |
+|--------|-------------|
+| `PATH` | Directory or file to lint (default: current directory) |
+
+### Configuration Options
+
+| Option | Description |
+|--------|-------------|
+| `-c`, `--config FILE` | Path to config file (default: `.yard-lint.yml`) |
+
+Example:
+```bash
+yard-lint lib/ --config config/yard-lint.yml
+```
+
+### Output Options
+
+| Option | Description |
+|--------|-------------|
+| `-f`, `--format FORMAT` | Output format: `text` or `json` (default: `text`) |
+| `-q`, `--quiet` | Quiet mode (only show summary) |
+| `--stats` | Show documentation coverage statistics |
+| `--[no-]progress` | Show progress indicator (default: auto-detect TTY) |
+
+Examples:
+```bash
+yard-lint lib/ --format json
+yard-lint lib/ --quiet
+yard-lint lib/ --stats
+yard-lint lib/ --no-progress  # Disable progress bar
+```
+
+### Coverage Options
+
+| Option | Description |
+|--------|-------------|
+| `--min-coverage N` | Minimum documentation coverage required (0-100) |
+
+Example:
+```bash
+yard-lint lib/ --min-coverage 80
+```
+
+### Diff Mode Options
+
+| Option | Description |
+|--------|-------------|
+| `--diff [REF]` | Lint only files changed since REF (default: auto-detect main/master) |
+| `--staged` | Lint only staged files |
+| `--changed` | Lint only uncommitted files |
+
+Examples:
+```bash
+yard-lint lib/ --diff
+yard-lint lib/ --diff develop
+yard-lint lib/ --staged
+yard-lint lib/ --changed
+```
+
+### Validator Selection Options
+
+| Option | Description |
+|--------|-------------|
+| `--only VALIDATORS` | Run only specified validators (comma-separated) |
+
+Example:
+```bash
+yard-lint lib/ --only Tags/Order,Tags/TypeSyntax
+```
+
+### Configuration Generation Options
+
+| Option | Description |
+|--------|-------------|
+| `--init` | Generate `.yard-lint.yml` config file |
+| `--update` | Update `.yard-lint.yml` with new validators |
+| `--strict` | Generate strict config (use with `--init` or `--update`) |
+| `--force` | Force overwrite when using `--init` |
+| `--auto-gen-config` | Generate `.yard-lint-todo.yml` to silence existing violations |
+| `--regenerate-todo` | Regenerate `.yard-lint-todo.yml` (overwrites existing) |
+| `--exclude-limit N` | Min files before grouping into pattern (default: 15, use with `--auto-gen-config`) |
+
+Examples:
+```bash
+yard-lint --init
+yard-lint --init --strict
+yard-lint --init --force
+yard-lint --update
+yard-lint --auto-gen-config
+yard-lint --regenerate-todo
+yard-lint --auto-gen-config --exclude-limit 10
+```
+
+### Information Options
+
+| Option | Description |
+|--------|-------------|
+| `-v`, `--version` | Show version |
+| `-h`, `--help` | Show help message |
+| `--list-validators` | List all available validators |
+
+Examples:
+```bash
+yard-lint --version
+yard-lint --help
+yard-lint --list-validators
+```
+
+## JSON Output Format
+
+YARD-Lint can output results as JSON for integration with other tools.
+
+### Enable JSON Output
+
+```bash
+yard-lint lib/ --format json
+```
+
+### JSON Schema
+
+```json
+{
+  "summary": {
+    "total_files": 120,
+    "total_offenses": 45,
+    "offense_count_by_severity": {
+      "error": 10,
+      "warning": 30,
+      "convention": 5
+    },
+    "coverage": {
+      "percentage": 85.5,
+      "total_objects": 120,
+      "documented": 102,
+      "undocumented": 18
+    }
+  },
+  "files": [
+    {
+      "path": "lib/user.rb",
+      "offenses": [
+        {
+          "severity": "warning",
+          "message": "Missing documentation for method 'save'",
+          "validator": "Documentation/UndocumentedObjects",
+          "location": {
+            "line": 10,
+            "column": 3
+          }
+        }
+      ]
+    }
+  ]
+}
+```
+
+### Use Cases
+
+**1. CI Integration**:
+```bash
+# Save report
+yard-lint lib/ --format json > report.json
+
+# Parse in CI script
+jq '.summary.total_offenses' report.json
+```
+
+**2. Custom Reporting**:
+```bash
+# Extract errors only
+yard-lint lib/ --format json | jq '.files[].offenses[] | select(.severity == "error")'
+```
+
+**3. Metrics Tracking**:
+```bash
+# Track coverage over time
+yard-lint lib/ --format json | jq '.summary.coverage.percentage' >> coverage-history.txt
+```
+
+**4. Integration with Other Tools**:
+```bash
+# Convert to different format
+yard-lint lib/ --format json | python convert-to-sonarqube.py
+```
+
+## Output Formatting
+
+### Text Output (Default)
+
+```
+lib/user.rb:10: [warning] Missing documentation for method 'save'
+lib/user.rb:15: [error] Unknown tag @params (did you mean '@param'?)
+lib/order.rb:5: [convention] Tags are not in the correct order
+
+120 files inspected, 18 offenses detected
+```
+
+### Quiet Mode
+
+```bash
+yard-lint lib/ --quiet
+```
+
+Output:
+```
+120 files inspected, 18 offenses detected
+```
+
+### With Statistics
+
+```bash
+yard-lint lib/ --stats
+```
+
+Output:
+```
+lib/user.rb:10: [warning] Missing documentation for method 'save'
+...
+
+Documentation Coverage: 85.5%
+  Total objects:      120
+  Documented:         102
+  Undocumented:       18
+
+120 files inspected, 18 offenses detected
+```
+
+### Progress Indicator
+
+By default, shows progress bar on TTY:
+
+```
+Linting files: ████████████░░░░░░░░ 60% (72/120)
+```
+
+Disable with `--no-progress`:
+
+```bash
+yard-lint lib/ --no-progress
+```
+
+## Exit Codes
+
+YARD-Lint uses exit codes to indicate success or failure.
+
+### Exit Code Meanings
+
+| Exit Code | Meaning |
+|-----------|---------|
+| `0` | Success (no offenses above threshold) |
+| `1` | Failure (offenses found or coverage below minimum) |
+
+### Controlling Exit Behavior
+
+Use `FailOnSeverity` to control when YARD-Lint exits with error:
+
+```yaml
+# .yard-lint.yml
+AllValidators:
+  FailOnSeverity: warning  # error, warning, convention, or never
+```
+
+| Setting | Exits 1 on... |
+|---------|---------------|
+| `error` | Errors only |
+| `warning` | Errors and warnings |
+| `convention` | Errors, warnings, and conventions |
+| `never` | Never (always exit 0, even with offenses) |
+
+### Examples
+
+```bash
+# Exit 1 on warnings and above (default)
+yard-lint lib/
+echo $?  # 1 if any warnings or errors found
+
+# Exit 1 only on errors
+yard-lint lib/ --config config/errors-only.yml
+echo $?  # 1 only if errors found
+```
+
+```yaml
+# config/errors-only.yml
+AllValidators:
+  FailOnSeverity: error
+```
+
+### CI/CD Usage
+
+```yaml
+# GitHub Actions
+- name: Run YARD-Lint
+  run: bundle exec yard-lint lib/
+  # Job fails if exit code is 1
+```
+
+```bash
+# Shell script
+if ! bundle exec yard-lint lib/; then
+  echo "Documentation violations found"
+  exit 1
+fi
+```
+
+## See Also
+
+- [Configuration](Configuration) - Configure validators and global settings
+- [Validators](Validators) - Complete validator reference
+- [Diff Mode](Diff-Mode) - Lint only changed files
+- [CI/CD Integration](CI-CD-Integration) - Use in CI pipelines

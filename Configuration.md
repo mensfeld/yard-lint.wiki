@@ -1,0 +1,564 @@
+# Configuration
+
+YARD-Lint is configured via a `.yard-lint.yml` file (similar to `.rubocop.yml`). This guide covers all configuration options and patterns.
+
+## Table of Contents
+
+- [Configuration File](#configuration-file)
+- [Configuration Discovery](#configuration-discovery)
+- [Configuration Inheritance](#configuration-inheritance)
+- [Configuration Validation](#configuration-validation)
+- [Global Settings](#global-settings)
+- [Per-Validator Configuration](#per-validator-configuration)
+- [Per-Validator Exclusions](#per-validator-exclusions)
+- [Per-Validator YARD Options](#per-validator-yard-options)
+- [Quick Configuration Examples](#quick-configuration-examples)
+
+## Configuration File
+
+Create a `.yard-lint.yml` file in your project root:
+
+```yaml
+# .yard-lint.yml
+# Global settings for all validators
+AllValidators:
+  # YARD command-line options (applied to all validators by default)
+  YardOptions:
+    - --private
+    - --protected
+
+  # Global file exclusion patterns
+  Exclude:
+    - '\.git'
+    - 'vendor/**/*'
+    - 'node_modules/**/*'
+    - 'spec/**/*'
+
+  # Exit code behavior (error, warning, convention, never)
+  FailOnSeverity: warning
+
+  # Minimum documentation coverage percentage (0-100)
+  MinCoverage: 80.0
+
+  # Diff mode settings
+  DiffMode:
+    # Default base ref for --diff (auto-detects main/master if not specified)
+    DefaultBaseRef: ~
+    # Include untracked files in diff mode (not yet implemented)
+    IncludeUntracked: false
+
+# Individual validator configuration
+Documentation/UndocumentedObjects:
+  Description: 'Checks for classes, modules, and methods without documentation.'
+  Enabled: true
+  Severity: warning
+  # List of methods to exclude from validation
+  # Supports three patterns:
+  #   - Exact names: 'method_name' (excludes all methods with this name)
+  #   - Arity notation: 'method_name/N' (excludes only if method has N parameters)
+  #   - Regex patterns: '/pattern/' (excludes methods matching the regex)
+  ExcludedMethods:
+    - 'initialize/0'  # Exclude only parameter-less initialize (default)
+    - '/^_/'          # Exclude private methods (by convention)
+
+Documentation/UndocumentedMethodArguments:
+  Description: 'Checks for method parameters without @param tags.'
+  Enabled: true
+  Severity: warning
+
+Documentation/UndocumentedBooleanMethods:
+  Description: 'Checks that question mark methods document their boolean return.'
+  Enabled: true
+  Severity: warning
+
+Tags/Order:
+  Description: 'Enforces consistent ordering of YARD tags.'
+  Enabled: true
+  Severity: convention
+  EnforcedOrder:
+    - param
+    - option
+    - return
+    - raise
+    - example
+
+Tags/InvalidTypes:
+  Description: 'Validates type definitions in @param, @return, @option tags.'
+  Enabled: true
+  Severity: warning
+  ValidatedTags:
+    - param
+    - option
+    - return
+  ExtraTypes:
+    - CustomType
+    - MyType
+
+Tags/TypeSyntax:
+  Description: 'Validates YARD type syntax using YARD parser.'
+  Enabled: true
+  Severity: warning
+  ValidatedTags:
+    - param
+    - option
+    - return
+    - yieldreturn
+
+Tags/MeaninglessTag:
+  Description: 'Detects @param/@option tags on classes, modules, or constants.'
+  Enabled: true
+  Severity: warning
+  CheckedTags:
+    - param
+    - option
+  InvalidObjectTypes:
+    - class
+    - module
+    - constant
+
+Tags/CollectionType:
+  Description: 'Validates Hash collection syntax (enforces Hash{K => V} over Hash<K, V>).'
+  Enabled: true
+  Severity: convention
+  ValidatedTags:
+    - param
+    - option
+    - return
+    - yieldreturn
+
+Tags/TagTypePosition:
+  Description: 'Validates type annotation position in tags.'
+  Enabled: true
+  Severity: convention
+  CheckedTags:
+    - param
+    - option
+  # EnforcedStyle: 'type_after_name' (YARD standard: @param name [Type])
+  #                or 'type_first' (@param [Type] name)
+  EnforcedStyle: type_after_name
+
+Tags/ApiTags:
+  Description: 'Enforces @api tags on public objects.'
+  Enabled: false  # Opt-in validator
+  Severity: warning
+  AllowedApis:
+    - public
+    - private
+    - internal
+
+Tags/OptionTags:
+  Description: 'Requires @option tags for methods with options parameters.'
+  Enabled: true
+  Severity: warning
+
+# Warnings validators - catches YARD parser errors
+Warnings/UnknownTag:
+  Description: 'Detects unknown YARD tags.'
+  Enabled: true
+  Severity: error
+
+Warnings/UnknownDirective:
+  Description: 'Detects unknown YARD directives.'
+  Enabled: true
+  Severity: error
+
+Warnings/InvalidTagFormat:
+  Description: 'Detects malformed tag syntax.'
+  Enabled: true
+  Severity: error
+
+Warnings/InvalidDirectiveFormat:
+  Description: 'Detects malformed directive syntax.'
+  Enabled: true
+  Severity: error
+
+Warnings/DuplicatedParameterName:
+  Description: 'Detects duplicate @param tags.'
+  Enabled: true
+  Severity: error
+
+Warnings/UnknownParameterName:
+  Description: 'Detects @param tags for non-existent parameters.'
+  Enabled: true
+  Severity: error
+
+Semantic/AbstractMethods:
+  Description: 'Ensures @abstract methods do not have real implementations.'
+  Enabled: true
+  Severity: warning
+```
+
+## Configuration Discovery
+
+YARD-Lint automatically searches for `.yard-lint.yml` in:
+1. Current directory
+2. Parent directories (up to the git root)
+
+You can specify a different config file:
+
+```bash
+yard-lint lib/ --config path/to/config.yml
+```
+
+## Configuration Inheritance
+
+Share configurations across projects using inheritance (like RuboCop):
+
+### Inherit from Local Files
+
+```yaml
+# Inherit from local files
+inherit_from:
+  - .yard-lint-todo.yml  # Generated by --auto-gen-config
+  - ../.yard-lint.yml    # Parent directory config
+
+# Your project-specific overrides
+Documentation/UndocumentedObjects:
+  Exclude:
+    - 'lib/legacy/**/*'
+```
+
+### Inherit from Gems
+
+```yaml
+# Inherit from gems (company style guide)
+inherit_gem:
+  my-company-style: .yard-lint.yml
+
+# Your project-specific overrides
+AllValidators:
+  Exclude:
+    - 'vendor/**/*'
+```
+
+### Inheritance Behavior
+
+- Settings from inherited files are merged
+- Local settings override inherited settings
+- Array values are replaced (not merged)
+- Hash values are deep-merged
+
+## Configuration Validation
+
+YARD-Lint automatically validates your configuration file **before** processing any files. This catches typos and invalid settings early with helpful error messages.
+
+### What Gets Validated
+
+- **Validator names exist**: Prevents typos like `UndocumentedMethod` instead of `Documentation/UndocumentedObjects`
+- **Severity levels are valid**: Must be `error`, `warning`, `convention`, or `never`
+- **Boolean values**: `Enabled` must be `true` or `false` (not `yes`/`no`)
+- **Global settings**: Validates `AllValidators` section options
+- **Validator-specific options**: Checks that configuration keys match validator's supported options
+- **Numeric ranges**: Settings like `MinCoverage` must be 0-100
+
+### Validation Error Examples
+
+#### Invalid Validator Name
+
+```bash
+$ cat .yard-lint.yml
+UndocumentedMethod:  # Missing category prefix
+  Enabled: true
+
+$ yard-lint lib/
+Error: Invalid configuration detected:
+  Unknown validator: 'UndocumentedMethod'
+    Did you mean: Documentation/UndocumentedObjects?
+    Run `yard-lint --list-validators` to see all available validators
+```
+
+#### Typo in Severity Level
+
+```bash
+$ cat .yard-lint.yml
+Documentation/UndocumentedObjects:
+  Severity: erro  # Typo
+
+$ yard-lint lib/
+Error: Invalid configuration detected:
+  Invalid Severity for Documentation/UndocumentedObjects: 'erro'
+    Valid values: error, warning, convention, never
+    Did you mean: error?
+```
+
+#### Invalid Boolean Value
+
+```bash
+$ cat .yard-lint.yml
+Documentation/UndocumentedObjects:
+  Enabled: yes  # Should be true/false
+
+$ yard-lint lib/
+Error: Invalid configuration detected:
+  Invalid Enabled value for Documentation/UndocumentedObjects: 'yes'
+    Must be true or false
+```
+
+#### Invalid MinCoverage Range
+
+```bash
+$ cat .yard-lint.yml
+AllValidators:
+  MinCoverage: 150  # Out of range
+
+$ yard-lint lib/
+Error: Invalid configuration detected:
+  Invalid MinCoverage: 150
+    Must be between 0 and 100
+```
+
+### Smart Suggestions
+
+Configuration validation uses the `did_you_mean` gem to provide intelligent suggestions:
+
+- Unknown validator names suggest similar validators
+- Misspelled severity levels suggest correct values
+- Invalid option names suggest correct option names
+
+This prevents silent failures and saves debugging time.
+
+## Global Settings
+
+Configure behavior for all validators using the `AllValidators` section:
+
+### Available Global Options
+
+| Option | Description | Default | Type |
+|--------|-------------|---------|------|
+| `YardOptions` | YARD command-line options applied to all validators (e.g., `--private`, `--protected`). Can be overridden per-validator. | `[]` | Array of strings |
+| `Exclude` | File patterns to exclude from all validators. Per-validator exclusions are additive. | `['\.git', 'vendor/**/*', 'node_modules/**/*']` | Array of glob patterns |
+| `FailOnSeverity` | Exit with error code for this severity level and above | `warning` | `error`, `warning`, `convention`, or `never` |
+| `MinCoverage` | Minimum documentation coverage percentage required | `0.0` | Float (0-100) |
+| `DiffMode/DefaultBaseRef` | Default base ref for `--diff` (auto-detects main/master if not specified) | `nil` | String or nil |
+| `DiffMode/IncludeUntracked` | Include untracked files in diff mode | `false` | Boolean (not yet implemented) |
+
+### Example: Global Configuration
+
+```yaml
+AllValidators:
+  # Check private and protected methods
+  YardOptions:
+    - --private
+    - --protected
+
+  # Exclude test files and vendor code
+  Exclude:
+    - 'spec/**/*'
+    - 'test/**/*'
+    - 'vendor/**/*'
+    - 'node_modules/**/*'
+
+  # Fail CI on warnings (not just errors)
+  FailOnSeverity: warning
+
+  # Require 80% documentation coverage
+  MinCoverage: 80.0
+
+  # Use 'develop' as default branch for --diff
+  DiffMode:
+    DefaultBaseRef: develop
+```
+
+## Per-Validator Configuration
+
+Each validator can be configured independently:
+
+```yaml
+ValidatorName:
+  Enabled: true                # Enable/disable this validator
+  Severity: warning            # Override severity level
+  Description: 'What it does'  # Self-documenting (optional)
+  Exclude: []                  # Validator-specific exclusions
+  YardOptions: []              # Validator-specific YARD options
+  # ... validator-specific options
+```
+
+### Common Validator Options
+
+- `Enabled`: `true` or `false`
+- `Severity`: `error`, `warning`, `convention`, or `never`
+- `Exclude`: Array of glob patterns (additive with global exclusions)
+- `YardOptions`: Array of YARD CLI options (overrides global YardOptions)
+
+### Validator-Specific Options
+
+Each validator may have additional options. See [Validators](Validators) for details on each validator's options.
+
+## Per-Validator Exclusions
+
+Exclude specific files from individual validators while still checking them with other validators.
+
+### Use Case: Skip Type Checking in Legacy Code
+
+```yaml
+# .yard-lint.yml
+AllValidators:
+  Exclude:
+    - 'vendor/**/*'
+
+# Exclude legacy files from type validation only
+Tags/InvalidTypes:
+  Exclude:
+    - 'lib/legacy/**/*'
+    - 'lib/deprecated/*.rb'
+
+# But still check for undocumented methods in those files
+Documentation/UndocumentedObjects:
+  Enabled: true
+```
+
+### Use Case: Different Rules for Different Directories
+
+```yaml
+# Strict documentation for public API
+Documentation/UndocumentedMethodArguments:
+  Enabled: true
+  Exclude:
+    - 'lib/internal/**/*'
+    - 'spec/**/*'
+
+# But enforce @api tags everywhere
+Tags/ApiTags:
+  Enabled: true
+  Exclude:
+    - 'spec/**/*'  # Only exclude specs
+```
+
+### How It Works
+
+1. **Global exclusions** (in `AllValidators/Exclude`) apply to ALL validators
+2. **Per-validator exclusions** (in each validator's `Exclude`) apply ONLY to that validator
+3. Both types of exclusions work together - a file must pass both filters to be checked
+
+### Supported Glob Patterns
+
+- `**/*` - Recursive match (all files in subdirectories)
+- `*.rb` - Simple wildcard
+- `lib/foo/*.rb` - Directory with wildcard
+- `**/test_*.rb` - Recursive with prefix match
+
+## Per-Validator YARD Options
+
+Override YARD command-line options for specific validators:
+
+### Use Case: Check All Methods for Formatting, Only Public for Documentation
+
+```yaml
+AllValidators:
+  # Default: only parse public methods
+  YardOptions: []
+
+# Check all methods (including private) for tag order
+Tags/Order:
+  YardOptions:
+    - --private
+    - --protected
+
+# But only require documentation for public methods
+Documentation/UndocumentedObjects:
+  YardOptions: []  # Only public methods (default)
+```
+
+This allows you to:
+- Enforce correct tag formatting on **all** methods
+- Only require documentation on **public** methods
+
+### Available YARD Options
+
+Common YARD options you can use:
+
+- `--private` - Parse private methods
+- `--protected` - Parse protected methods
+- `--no-public` - Don't parse public methods (rarely used)
+
+## Quick Configuration Examples
+
+### Minimal Configuration
+
+```yaml
+# Only enable essential validators
+Documentation/UndocumentedObjects:
+  Enabled: true
+  Severity: warning
+
+Tags/TypeSyntax:
+  Enabled: true
+  Severity: warning
+```
+
+### Strict Configuration
+
+```yaml
+# All errors, 100% coverage
+AllValidators:
+  FailOnSeverity: error
+  MinCoverage: 100.0
+
+# Enable all validators at error level
+Documentation/UndocumentedObjects:
+  Severity: error
+
+Documentation/UndocumentedMethodArguments:
+  Severity: error
+
+Tags/InvalidTypes:
+  Severity: error
+```
+
+### Legacy Codebase Configuration
+
+```yaml
+# Inherit from todo file
+inherit_from:
+  - .yard-lint-todo.yml
+
+# Only enforce on new code
+AllValidators:
+  DiffMode:
+    DefaultBaseRef: main
+```
+
+### Exclude Specific Methods
+
+```yaml
+Documentation/UndocumentedObjects:
+  ExcludedMethods:
+    - 'initialize/0'       # Parameter-less constructors
+    - '/^_/'               # Private methods (convention)
+    - 'to_s'               # String conversion
+    - 'inspect'            # Object inspection
+```
+
+### Custom Type Definitions
+
+```yaml
+Tags/InvalidTypes:
+  ExtraTypes:
+    - MyCustomType
+    - CompanyNamespace::CustomType
+    - ThirdPartyGem::Type
+```
+
+### Custom Tag Order
+
+```yaml
+Tags/Order:
+  EnforcedOrder:
+    - deprecated
+    - api
+    - param
+    - option
+    - yield
+    - yieldparam
+    - return
+    - raise
+    - see
+    - example
+    - note
+```
+
+## See Also
+
+- [Validators](Validators) - Complete validator reference
+- [Incremental Adoption](Incremental-Adoption) - Using `--auto-gen-config`
+- [Troubleshooting](Troubleshooting) - Configuration errors and solutions
