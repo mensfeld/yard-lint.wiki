@@ -1,6 +1,6 @@
 # Validators
 
-YARD-Lint includes 30+ validators organized into four categories: Documentation, Tags, Warnings, and Semantic validators.
+YARD-Lint includes 30 validators organized into four categories: Documentation, Tags, Warnings, and Semantic validators.
 
 ## Table of Contents
 
@@ -21,6 +21,7 @@ YARD-Lint includes 30+ validators organized into four categories: Documentation,
 | `Documentation/UndocumentedMethodArguments` | Checks for method parameters without `@param` tags | Enabled (warning) | `Enabled`, `Severity`, `Exclude` |
 | `Documentation/UndocumentedBooleanMethods` | Checks that question mark methods document their boolean return | Enabled (warning) | `Enabled`, `Severity`, `Exclude` |
 | `Documentation/UndocumentedOptions` | Detects methods with options hash/kwargs parameters but no `@option` tags | Enabled (warning) | `Enabled`, `Severity`, `Exclude` |
+| `Documentation/MissingReturn` | Requires `@return` tags on all methods (opt-in for strict documentation) | Disabled (opt-in) | `Enabled`, `Severity`, `Exclude`, `ExcludedMethods` |
 | `Documentation/MarkdownSyntax` | Detects common markdown syntax errors in documentation (unclosed backticks, invalid list markers, etc.) | Enabled (warning) | `Enabled`, `Severity`, `Exclude` |
 | `Documentation/EmptyCommentLine` | Detects empty `#` lines at the start or end of documentation blocks | Enabled (convention) | `Enabled`, `Severity`, `Exclude`, `EnabledPatterns` |
 | `Documentation/BlankLineBeforeDefinition` | Detects blank lines between documentation and definitions (single blank = convention violation, 2+ blank = orphaned docs) | Enabled (convention) | `Enabled`, `Severity`, `OrphanedSeverity`, `Exclude`, `EnabledPatterns` |
@@ -225,6 +226,43 @@ end
 def create_user
 end
 ```
+
+### Documentation/MissingReturn
+
+**Description**: Requires `@return` tags on all methods. Opt-in validator for projects with strict documentation standards.
+
+**Default**: Disabled (opt-in)
+
+**Configuration Options**:
+```yaml
+Documentation/MissingReturn:
+  Enabled: true
+  Severity: warning
+  ExcludedMethods:
+    - 'initialize'    # Exclude all initialize methods
+    - '/^_/'          # Exclude private methods (by convention)
+```
+
+**ExcludedMethods Patterns**: Same syntax as `Documentation/UndocumentedObjects` — exact names, arity notation (`name/N`), or regex patterns (`/pattern/`).
+
+**Example Violation**:
+```ruby
+# Bad: No @return tag
+# Finds a user by ID
+def find_user(id)
+  User.find(id)
+end
+
+# Good: Return type documented
+# Finds a user by ID
+# @param id [Integer] the user's database ID
+# @return [User, nil] the user, or nil if not found
+def find_user(id)
+  User.find_by(id: id)
+end
+```
+
+**Note**: `initialize` methods are excluded by default since they always return the new instance and this is implied by convention. Other methods — including those that conceptually return `void` — benefit from an explicit `@return [void]` to make the intent clear.
 
 ## Tags Validators
 

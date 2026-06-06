@@ -475,38 +475,32 @@ yard-lint lib/ --format json
 
 ```json
 {
-  "summary": {
-    "total_files": 120,
-    "total_offenses": 45,
-    "offense_count_by_severity": {
-      "error": 10,
-      "warning": 30,
-      "convention": 5
-    },
-    "coverage": {
-      "percentage": 85.5,
-      "total_objects": 120,
-      "documented": 102,
-      "undocumented": 18
-    }
-  },
-  "files": [
+  "offense_count": 45,
+  "offenses": [
     {
-      "path": "lib/user.rb",
-      "offenses": [
-        {
-          "severity": "warning",
-          "message": "Missing documentation for method 'save'",
-          "validator": "Documentation/UndocumentedObjects",
-          "location": {
-            "line": 10,
-            "column": 3
-          }
-        }
-      ]
+      "severity": "warning",
+      "name": "UndocumentedObjects",
+      "validator": "Documentation/UndocumentedObjects",
+      "message": "Missing documentation for method `save`",
+      "location": "lib/user.rb",
+      "location_line": 10
     }
   ]
 }
+```
+
+**Fields**:
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `offense_count` | Integer | Total number of offenses |
+| `offenses` | Array | Array of offense objects |
+| `offenses[].severity` | String | `"error"`, `"warning"`, or `"convention"` |
+| `offenses[].name` | String | Short offense name (e.g. `"UndocumentedObjects"`) |
+| `offenses[].validator` | String | Full validator config key (e.g. `"Documentation/UndocumentedObjects"`) |
+| `offenses[].message` | String | Human-readable offense description |
+| `offenses[].location` | String | Absolute file path |
+| `offenses[].location_line` | Integer | Line number within the file |
 ```
 
 ### Use Cases
@@ -523,13 +517,13 @@ jq '.summary.total_offenses' report.json
 **2. Custom Reporting**:
 ```bash
 # Extract errors only
-yard-lint lib/ --format json | jq '.files[].offenses[] | select(.severity == "error")'
+yard-lint lib/ --format json | jq '.offenses[] | select(.severity == "error")'
 ```
 
 **3. Metrics Tracking**:
 ```bash
-# Track coverage over time
-yard-lint lib/ --format json | jq '.summary.coverage.percentage' >> coverage-history.txt
+# Track offense count over time
+yard-lint lib/ --format json | jq '.offense_count' >> offense-history.txt
 ```
 
 **4. Integration with Other Tools**:

@@ -1,6 +1,6 @@
 # Features
 
-YARD-Lint provides comprehensive validation for YARD documentation across 28 features organized into categories.
+YARD-Lint provides comprehensive validation for YARD documentation across 29 features organized into categories.
 
 ## Table of Contents
 
@@ -99,6 +99,41 @@ end
 
 **Related Validators**: `Documentation/UndocumentedBooleanMethods`
 
+### Required @return Documentation
+
+**What it does**: Flags methods that are missing a `@return` tag. This is an opt-in validator for projects with strict documentation standards.
+
+**Why it matters**: Without `@return` documentation, callers must read the implementation to understand what a method returns.
+
+**Enable it**:
+```yaml
+Documentation/MissingReturn:
+  Enabled: true
+```
+
+**Example Violation**:
+```ruby
+# Bad: No @return tag
+# Finds a user by ID
+# @param id [Integer] the user's ID
+def find_user(id)
+  User.find_by(id: id)
+end
+```
+
+**Example Fix**:
+```ruby
+# Good: Return type documented
+# Finds a user by ID
+# @param id [Integer] the user's ID
+# @return [User, nil] the user, or nil if not found
+def find_user(id)
+  User.find_by(id: id)
+end
+```
+
+**Related Validators**: `Documentation/MissingReturn`
+
 ### Option Hash Documentation
 
 **What it does**: Validates that methods with `options` parameters have `@option` tags.
@@ -158,7 +193,7 @@ end
 
 ### Invalid Type Syntax
 
-**What it does**: Detects malformed YARD type syntax (unclosed brackets, empty generics, etc.).
+**What it does**: Detects malformed YARD type syntax (unclosed brackets, empty generics, etc.). Also validates that type specifications use only valid Ruby identifiers — including YARD pseudo-types like `void`, `nil`, `self`, `undefined`, and literal types.
 
 **Why it matters**: Broken syntax prevents YARD from parsing type information correctly.
 
@@ -182,7 +217,13 @@ end
 # @return [String, Integer] the value
 ```
 
-**Related Validators**: `Tags/TypeSyntax`
+**Supported type forms**:
+- Generic collections: `Array<String>`, `Hash{Symbol => String}`
+- Tuple (fixed-length array): `(String, Integer)`
+- Literal types: `:error`, `"read"`, `-1`, `2.5`
+- YARD pseudo-types: `void`, `nil`, `self`, `true`, `false`, `undefined`, `unspecified`, `unknown`
+
+**Related Validators**: `Tags/TypeSyntax`, `Tags/InvalidTypes`
 
 ### Non-ASCII Type Characters
 
@@ -210,22 +251,33 @@ end
 
 ### Collection Type Syntax
 
-**What it does**: Enforces `Hash{K => V}` over `Hash<K, V>` (YARD standard).
+**What it does**: Enforces consistent YARD collection syntax for both Hash and Array types.
 
-**Why it matters**: YARD's standard syntax for Hash types uses curly braces, not angle brackets.
+**Why it matters**: YARD's standard syntax for Hash types uses curly braces (`Hash{K => V}`), not angle brackets. Array types have both long (`Array<String>`) and short (`<String>`) forms — the validator enforces whichever style you configure.
 
 **Example Violation**:
 ```ruby
-# Bad: Using Hash<K, V> syntax
+# Bad: Using Hash<K, V> syntax (with EnforcedStyle: long)
 # @param options [Hash<Symbol, String>] the options
 # @return [Hash<Integer, Array<String>>] the mapping
+
+# Bad: Using short Array syntax
+# @param items [<String>] the items
 ```
 
 **Example Fix**:
 ```ruby
-# Good: Using Hash{K => V} syntax
+# Good: Using Hash{K => V} and long Array syntax
 # @param options [Hash{Symbol => String}] the options
 # @return [Hash{Integer => Array<String>}] the mapping
+# @param items [Array<String>] the items
+```
+
+**Configuration**:
+```yaml
+Tags/CollectionType:
+  EnforcedStyle: long   # 'long': Array<String>, Hash{K => V} (default)
+                        # 'short': <String>, {K => V}
 ```
 
 **Related Validators**: `Tags/CollectionType`
@@ -683,7 +735,7 @@ See [Configuration](Configuration#configuration-validation) for details.
 
 ## Summary
 
-YARD-Lint's 28 features work together to ensure:
+YARD-Lint's 29 features work together to ensure:
 
 1. **Completeness**: All code objects are documented
 2. **Accuracy**: Types and parameters match actual code

@@ -10,8 +10,8 @@ Welcome to the YARD-Lint documentation wiki! YARD-Lint is a comprehensive linter
 
 ### Core Documentation
 - **[Configuration](Configuration)** - Complete configuration guide with YAML examples, inheritance, validation, and per-validator settings
-- **[Validators](Validators)** - Complete reference for all 30+ validators with options, defaults, and examples
-- **[Features](Features)** - All 28 features explained with examples and use cases
+- **[Validators](Validators)** - Complete reference for all 30 validators with options, defaults, and examples
+- **[Features](Features)** - All 29 features explained with examples and use cases
 
 ### Adoption & Workflows
 - **[Incremental Adoption](Incremental-Adoption)** - Adopt YARD-Lint on existing projects using `--auto-gen-config` workflow
