@@ -325,25 +325,6 @@ yard-lint lib/ --only Tags/TypeSyntax --format json
 yard-lint lib/ --only Documentation/UndocumentedObjects --stats
 ```
 
-### List Available Validators
-
-```bash
-# See all available validators
-yard-lint --list-validators
-```
-
-Output:
-```
-Available validators:
-  Documentation/UndocumentedObjects
-  Documentation/UndocumentedMethodArguments
-  Documentation/UndocumentedBooleanMethods
-  Tags/Order
-  Tags/InvalidTypes
-  Tags/TypeSyntax
-  ...
-```
-
 ## CLI Options Reference
 
 Complete reference of all command-line options.
@@ -467,13 +448,11 @@ yard-lint --auto-gen-config --exclude-limit 10
 |--------|-------------|
 | `-v`, `--version` | Show version |
 | `-h`, `--help` | Show help message |
-| `--list-validators` | List all available validators |
 
 Examples:
 ```bash
 yard-lint --version
 yard-lint --help
-yard-lint --list-validators
 ```
 
 ## JSON Output Format

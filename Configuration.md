@@ -78,9 +78,15 @@ Tags/Order:
   EnforcedOrder:
     - param
     - option
+    - yield
+    - yieldparam
+    - yieldreturn
     - return
     - raise
+    - see
     - example
+    - note
+    - todo
 
 Tags/InvalidTypes:
   Description: 'Validates type definitions in @param, @return, @option tags.'
@@ -326,7 +332,7 @@ Configure behavior for all validators using the `AllValidators` section:
 | Option | Description | Default | Type |
 |--------|-------------|---------|------|
 | `YardOptions` | YARD command-line options applied to all validators (e.g., `--private`, `--protected`). Can be overridden per-validator. | `[]` | Array of strings |
-| `Exclude` | File patterns to exclude from all validators. Per-validator exclusions are additive. | `['\.git', 'vendor/**/*', 'node_modules/**/*']` | Array of glob patterns |
+| `Exclude` | File patterns to exclude from all validators. Per-validator exclusions are additive. | `['\.git', 'vendor/**/*', 'node_modules/**/*', 'spec/**/*', 'test/**/*']` | Array of glob patterns |
 | `FailOnSeverity` | Exit with error code for this severity level and above | `warning` | `error`, `warning`, `convention`, or `never` |
 | `MinCoverage` | Minimum documentation coverage percentage required | `0.0` | Float (0-100) |
 | `DiffMode/DefaultBaseRef` | Default base ref for `--diff` (auto-detects main/master if not specified) | `nil` | String or nil |

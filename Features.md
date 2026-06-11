@@ -1,6 +1,6 @@
 # Features
 
-YARD-Lint provides comprehensive validation for YARD documentation across 29 features organized into categories.
+YARD-Lint provides comprehensive validation for YARD documentation across 33 features organized into categories.
 
 ## Table of Contents
 
@@ -631,6 +631,87 @@ Tags/TagGroupSeparator:
 
 **Related Validators**: `Documentation/MarkdownSyntax`
 
+### Orphaned Doc Comment Detection
+
+**What it does**: Detects YARD-tagged comment blocks that are not attached to any documentable Ruby construct and will be silently dropped by YARD.
+
+**Why it matters**: Documentation attached to variable assignments, `require` calls, or sitting at end-of-file is permanently lost — it never appears in generated docs and there is no YARD warning.
+
+**Example Violations**:
+```ruby
+# Bad: YARD tags before a variable assignment (silently dropped)
+# @param name [String] the name
+# @return [void]
+MY_CONSTANT = "value"
+
+# Bad: YARD tags before a require
+# @param name [String] the name
+require "some_gem"
+```
+
+**Related Validators**: `Documentation/OrphanedDocComment`
+
+### Documentation Line Length
+
+**What it does**: Detects documentation comment lines that exceed a configured maximum length.
+
+**Why it matters**: Long documentation lines reduce readability in editors and generated HTML. Opt-in — enable when your project enforces consistent line length across code and docs.
+
+**Example Violation**:
+```ruby
+# Bad: line exceeds MaxLength (120 by default)
+# This documentation line is extremely long and exceeds the configured maximum line length limit for documentation comments.
+def process(value)
+end
+```
+
+**Configuration**: `Documentation/LineLength` (disabled by default, `MaxLength: 120`)
+
+**Related Validators**: `Documentation/LineLength`
+
+### Text Substitution
+
+**What it does**: Detects forbidden characters or strings in YARD documentation and suggests user-defined replacements. Ships with em-dash (—) and en-dash (–) → hyphen defaults to catch AI-generated punctuation.
+
+**Why it matters**: AI writing tools commonly insert typographic characters (em-dash, ellipsis, smart quotes) that clash with a project's plain-ASCII style guide. This validator makes the substitution rule explicit and enforced.
+
+**Example Violation**:
+```ruby
+# Bad: em-dash in documentation
+# Connects the start — and end of the range.
+def connect(start, finish)
+end
+```
+
+**Configuration** (opt-in, fully customizable):
+```yaml
+Documentation/TextSubstitution:
+  Enabled: true
+  Substitutions:
+    "—": "-"    # em-dash
+    "–": "-"    # en-dash
+    "…": "..."  # ellipsis
+```
+
+**Related Validators**: `Documentation/TextSubstitution`
+
+### Yield Block Documentation
+
+**What it does**: Detects methods that call `yield` in their body without documenting the block with `@yield`, `@yieldparam`, or `@yieldreturn` tags.
+
+**Why it matters**: Callers must know a method yields in order to pass a block. Without documentation, the block contract is invisible.
+
+**Example Violation**:
+```ruby
+# Bad: yields but no @yield documentation
+# Processes each item.
+def each_item
+  items.each { |item| yield item }
+end
+```
+
+**Related Validators**: `Tags/MissingYield` (disabled by default)
+
 ## Semantic Validation
 
 ### Abstract Method Validation
@@ -735,7 +816,7 @@ See [Configuration](Configuration#configuration-validation) for details.
 
 ## Summary
 
-YARD-Lint's 29 features work together to ensure:
+YARD-Lint's 33 features work together to ensure:
 
 1. **Completeness**: All code objects are documented
 2. **Accuracy**: Types and parameters match actual code
