@@ -9,6 +9,7 @@ Advanced features and CLI options for power users.
 - [Running Specific Validators](#running-specific-validators)
 - [CLI Options Reference](#cli-options-reference)
 - [JSON Output Format](#json-output-format)
+- [Quickfix Output Format](#quickfix-format)
 - [Output Formatting](#output-formatting)
 - [Exit Codes](#exit-codes)
 
@@ -372,7 +373,7 @@ yard-lint lib/ --config config/yard-lint.yml
 
 | Option | Description |
 |--------|-------------|
-| `-f`, `--format FORMAT` | Output format: `text` or `json` (default: `text`) |
+| `-f`, `--format FORMAT` | Output format: `text`, `json`, or `quickfix` (default: `text`) |
 | `-q`, `--quiet` | Quiet mode (only show summary) |
 | `--stats` | Show documentation coverage statistics |
 | `--[no-]progress` | Show progress indicator (default: auto-detect TTY) |
@@ -380,10 +381,24 @@ yard-lint lib/ --config config/yard-lint.yml
 Examples:
 ```bash
 yard-lint lib/ --format json
+yard-lint lib/ --format quickfix
 yard-lint lib/ --quiet
 yard-lint lib/ --stats
 yard-lint lib/ --no-progress  # Disable progress bar
 ```
+
+### Input Options
+
+| Option | Description |
+|--------|-------------|
+| `--stdin FILE` | Read file content from stdin; use FILE as the reported path |
+
+Example:
+```bash
+cat lib/foo.rb | yard-lint --stdin lib/foo.rb
+```
+
+Useful for editor integrations and pre-commit hooks that pipe file content directly. The progress indicator is automatically disabled when reading from stdin.
 
 ### Coverage Options
 
@@ -543,6 +558,42 @@ lib/order.rb:5: [convention] Tags are not in the correct order
 
 120 files inspected, 18 offenses detected
 ```
+
+### Quickfix Format
+
+Compatible with Vim's `:cfile` / `:compiler` and Emacs `compilation-mode`. Each offense is a single line in the format:
+
+```
+file:line: CHAR: Validator/Name: message
+```
+
+Where `CHAR` is `E` (error), `W` (warning), or `C` (convention).
+
+```bash
+yard-lint lib/ --format quickfix
+```
+
+Output:
+```
+lib/user.rb:10: W: Documentation/UndocumentedObjects: Missing documentation for `save`
+lib/user.rb:15: E: Warnings/UnknownTag: Unknown tag @params (did you mean '@param'?)
+lib/order.rb:5: C: Tags/Order: Tags are not in the correct order
+```
+
+**Vim integration**:
+```vim
+" In your vimrc or a project-local .vimrc:
+set makeprg=bundle\ exec\ yard-lint\ --format\ quickfix\ %
+set errorformat=%f:%l:\ %t:\ %m
+```
+
+**Emacs integration**:
+```elisp
+(setq compilation-error-regexp-alist-alist
+  '((yard-lint "^\\(.*\\):\\([0-9]+\\): [EWC]: " 1 2)))
+```
+
+Progress indicator is automatically suppressed in quickfix mode so the output is machine-parseable.
 
 ### Quiet Mode
 

@@ -1,6 +1,6 @@
 # Validators
 
-YARD-Lint includes 30 validators organized into four categories: Documentation, Tags, Warnings, and Semantic validators.
+YARD-Lint includes 34 validators organized into four categories: Documentation, Tags, Warnings, and Semantic validators.
 
 ## Table of Contents
 
@@ -17,15 +17,19 @@ YARD-Lint includes 30 validators organized into four categories: Documentation, 
 | Validator | Description | Default | Configuration Options |
 |-----------|-------------|---------|----------------------|
 | **Documentation Validators** |
-| `Documentation/UndocumentedObjects` | Checks for classes, modules, and methods without documentation | Enabled (warning) | `Enabled`, `Severity`, `Exclude`, `ExcludedMethods` |
-| `Documentation/UndocumentedMethodArguments` | Checks for method parameters without `@param` tags | Enabled (warning) | `Enabled`, `Severity`, `Exclude` |
-| `Documentation/UndocumentedBooleanMethods` | Checks that question mark methods document their boolean return | Enabled (warning) | `Enabled`, `Severity`, `Exclude` |
-| `Documentation/UndocumentedOptions` | Detects methods with options hash/kwargs parameters but no `@option` tags | Enabled (warning) | `Enabled`, `Severity`, `Exclude` |
-| `Documentation/MissingReturn` | Requires `@return` tags on all methods (opt-in for strict documentation) | Disabled (opt-in) | `Enabled`, `Severity`, `Exclude`, `ExcludedMethods` |
+| `Documentation/UndocumentedObjects` | Checks for classes, modules, and methods without documentation | Enabled (warning) | `Enabled`, `Severity`, `Exclude`, `ExcludedMethods`, `AllowedParentClasses` |
+| `Documentation/UndocumentedMethodArguments` | Checks for method parameters without `@param` tags | Enabled (warning) | `Enabled`, `Severity`, `Exclude`, `AllowedMethods`, `AllowedParentClasses` |
+| `Documentation/UndocumentedBooleanMethods` | Checks that question mark methods document their boolean return | Enabled (warning) | `Enabled`, `Severity`, `Exclude`, `AllowedParentClasses` |
+| `Documentation/UndocumentedOptions` | Detects methods with options hash/kwargs parameters but no `@option` tags | Enabled (warning) | `Enabled`, `Severity`, `Exclude`, `AllowedParentClasses` |
+| `Documentation/MissingReturn` | Requires `@return` tags on all methods (opt-in for strict documentation) | Disabled (opt-in) | `Enabled`, `Severity`, `Exclude`, `ExcludedMethods`, `AllowedParentClasses` |
 | `Documentation/MarkdownSyntax` | Detects common markdown syntax errors in documentation (unclosed backticks, invalid list markers, etc.) | Enabled (warning) | `Enabled`, `Severity`, `Exclude` |
 | `Documentation/EmptyCommentLine` | Detects empty `#` lines at the start or end of documentation blocks | Enabled (convention) | `Enabled`, `Severity`, `Exclude`, `EnabledPatterns` |
 | `Documentation/BlankLineBeforeDefinition` | Detects blank lines between documentation and definitions (single blank = convention violation, 2+ blank = orphaned docs) | Enabled (convention) | `Enabled`, `Severity`, `OrphanedSeverity`, `Exclude`, `EnabledPatterns` |
+| `Documentation/OrphanedDocComment` | Detects YARD-tagged comment blocks not attached to any documentable construct (YARD silently drops them) | Enabled (warning) | `Enabled`, `Severity`, `Exclude` |
+| `Documentation/LineLength` | Detects documentation comment lines exceeding a configured maximum length | Disabled (opt-in) | `Enabled`, `Severity`, `Exclude`, `MaxLength` |
+| `Documentation/TextSubstitution` | Detects forbidden characters or strings in documentation and suggests replacements | Disabled (opt-in) | `Enabled`, `Severity`, `Exclude`, `Substitutions` |
 | **Tags Validators** |
+| `Tags/MissingYield` | Detects methods that call `yield` without a `@yield`, `@yieldparam`, or `@yieldreturn` tag | Disabled (opt-in) | `Enabled`, `Severity`, `Exclude` |
 | `Tags/Order` | Enforces consistent ordering of YARD tags | Enabled (convention) | `Enabled`, `Severity`, `Exclude`, `EnforcedOrder` |
 | `Tags/InvalidTypes` | Validates type definitions in `@param`, `@return`, `@option` tags | Enabled (warning) | `Enabled`, `Severity`, `Exclude`, `ValidatedTags`, `ExtraTypes` |
 | `Tags/TypeSyntax` | Validates YARD type syntax (detects unclosed brackets, empty generics, etc.) | Enabled (warning) | `Enabled`, `Severity`, `Exclude`, `ValidatedTags` |
@@ -77,6 +81,16 @@ Documentation/UndocumentedObjects:
 - **Arity notation**: `'method_name/N'` - Excludes only if method has N parameters
 - **Regex patterns**: `'/pattern/'` - Excludes methods matching the regex
 
+**AllowedParentClasses**: Skip the check for all objects whose class (or enclosing class) inherits from one of the listed classes. Useful for skipping Rails models, error subclasses, etc.
+
+```yaml
+Documentation/UndocumentedObjects:
+  Enabled: true
+  AllowedParentClasses:
+    - StandardError        # Skip error subclasses (message is the doc)
+    - ApplicationRecord    # Skip Rails model subclasses
+```
+
 **Example Violation**:
 ```ruby
 # Bad: No documentation
@@ -105,7 +119,18 @@ end
 Documentation/UndocumentedMethodArguments:
   Enabled: true
   Severity: warning
+  AllowedParentClasses:
+    - StandardError      # Skip @param checks for error subclass methods
+  AllowedMethods:
+    - call               # Skip @param check for specific method names
+    - perform
+    - initialize/1       # Skip only if method has exactly 1 parameter
+    - '/^on_/'           # Skip methods matching a regex
 ```
+
+**AllowedMethods**: Skip the `@param` check for methods that match any of the listed patterns. Accepts the same pattern syntax as `ExcludedMethods` in `UndocumentedObjects`: exact names, arity notation (`name/N`), and regex patterns (`/pattern/`).
+
+**AllowedParentClasses**: Same semantics as `UndocumentedObjects` — skip the check for objects whose enclosing class inherits from any listed class.
 
 **Example Violation**:
 ```ruby
@@ -133,6 +158,8 @@ end
 Documentation/UndocumentedBooleanMethods:
   Enabled: true
   Severity: warning
+  AllowedParentClasses:
+    - StandardError   # Skip for error subclasses
 ```
 
 **Example Violation**:
@@ -156,6 +183,15 @@ end
 **Description**: Detects methods with `options` hash or keyword arguments but no `@option` tags.
 
 **Default**: Enabled (warning)
+
+**Configuration Options**:
+```yaml
+Documentation/UndocumentedOptions:
+  Enabled: true
+  Severity: warning
+  AllowedParentClasses:
+    - ApplicationJob   # Skip job classes
+```
 
 **Example Violation**:
 ```ruby
@@ -245,6 +281,15 @@ Documentation/MissingReturn:
 
 **ExcludedMethods Patterns**: Same syntax as `Documentation/UndocumentedObjects` — exact names, arity notation (`name/N`), or regex patterns (`/pattern/`).
 
+**AllowedParentClasses**: Skip the check for objects whose class inherits from any listed class.
+
+```yaml
+Documentation/MissingReturn:
+  Enabled: true
+  AllowedParentClasses:
+    - StandardError
+```
+
 **Example Violation**:
 ```ruby
 # Bad: No @return tag
@@ -263,6 +308,99 @@ end
 ```
 
 **Note**: `initialize` methods are excluded by default since they always return the new instance and this is implied by convention. Other methods — including those that conceptually return `void` — benefit from an explicit `@return [void]` to make the intent clear.
+
+### Documentation/OrphanedDocComment
+
+**Description**: Detects YARD-tagged comment blocks that are not attached to any documentable Ruby construct. YARD silently drops these comments — they never appear in generated documentation and the documentation is permanently lost.
+
+This is complementary to `Documentation/BlankLineBeforeDefinition`: that validator catches doc blocks separated from a `def` by blank lines, while `OrphanedDocComment` catches doc blocks that lead to non-definition code (variable assignments, `require` calls, `include`, etc.) or sit at the end of a file.
+
+**Default**: Enabled (warning)
+
+**Example Violations**:
+```ruby
+# Bad: YARD tags before a variable assignment (YARD ignores this entirely)
+# @param name [String] the name
+# @return [void]
+MY_CONSTANT = "value"
+
+# Bad: YARD tags before a require (not documentable)
+# @param name [String] the name
+require "some_gem"
+
+# Bad: YARD tags at end of file with no following definition
+# @param name [String] the name
+```
+
+```ruby
+# Good: YARD tags directly before a method definition
+# @param name [String] the name
+# @return [void]
+def greet(name)
+end
+```
+
+### Documentation/LineLength
+
+**Description**: Detects documentation comment lines that exceed a configured maximum length. Only checks lines belonging to YARD docstring blocks (comment lines directly above a documentable Ruby construct). Disabled by default — enable it and set `MaxLength` to taste.
+
+**Default**: Disabled (opt-in, convention)
+
+**Configuration Options**:
+```yaml
+Documentation/LineLength:
+  Enabled: true
+  Severity: convention
+  MaxLength: 120
+```
+
+**Example Violation**:
+```ruby
+# Bad: Line exceeds MaxLength
+# This documentation line is extremely long and exceeds the configured maximum line length limit for documentation.
+def process(value)
+end
+
+# Good: Line within MaxLength
+# Process the given value.
+def process(value)
+end
+```
+
+### Documentation/TextSubstitution
+
+**Description**: Detects forbidden characters or strings in YARD documentation and suggests user-defined replacements. Ships with em-dash (—, U+2014) and en-dash (–, U+2013) → hyphen as built-in defaults to catch AI-generated punctuation that projects prefer as plain ASCII hyphens. Fully generic — configure any string-to-string rules. Fenced code blocks are skipped. Disabled by default.
+
+**Default**: Disabled (opt-in, warning)
+
+**Configuration Options**:
+```yaml
+Documentation/TextSubstitution:
+  Enabled: true
+  Severity: warning
+  Substitutions:
+    "—": "-"    # em-dash (U+2014)
+    "–": "-"    # en-dash (U+2013)
+    "…": "..."  # ellipsis (U+2026) — add any string→string rule
+```
+
+**Example Violation**:
+```ruby
+# Bad: em-dash in documentation
+# Connects the start — and end of the range.
+def connect(start, finish)
+end
+
+# Good: plain hyphen
+# Connects the start - and end of the range.
+def connect(start, finish)
+end
+```
+
+**Notes**:
+- Multiple violations on the same line are reported independently (one per matching rule).
+- Content inside fenced code blocks (` ``` `) is never flagged.
+- Setting `Enabled: true` with no `Substitutions` key uses the built-in em-dash and en-dash defaults.
 
 ## Tags Validators
 
@@ -568,6 +706,42 @@ Tags/ForbiddenTags:
     - tag: param
       type: Object
 ```
+
+### Tags/MissingYield
+
+**Description**: Detects methods that call `yield` in their body without documenting it via `@yield`, `@yieldparam`, or `@yieldreturn` tags. Helps callers know the method expects a block and what the block receives.
+
+**Default**: Disabled (opt-in, warning)
+
+**Configuration Options**:
+```yaml
+Tags/MissingYield:
+  Enabled: true
+  Severity: warning
+```
+
+**Example Violation**:
+```ruby
+# Bad: yields to a block but no @yield documentation
+# Processes each item in the collection.
+def each_item
+  items.each { |item| yield item }
+end
+
+# Good: block contract documented
+# Processes each item in the collection.
+# @yield [item] called for each item
+# @yieldparam item [Object] the current item
+# @return [void]
+def each_item
+  items.each { |item| yield item }
+end
+```
+
+**Notes**:
+- All visibility levels (public, protected, private) are checked.
+- `yield` inside heredocs may produce false positives in rare edge cases.
+- Enable this validator when you want every block-accepting method in your public API to be self-documenting.
 
 ## Warnings Validators
 
