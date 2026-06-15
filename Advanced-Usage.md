@@ -368,6 +368,8 @@ yard-lint lib/ --stats
 yard-lint lib/ --no-progress  # Disable progress bar
 ```
 
+An unrecognised `--format` value is rejected immediately, before any files are analyzed, so you get a fast error instead of waiting for a full run to finish.
+
 ### Input Options
 
 | Option | Description |
@@ -396,9 +398,9 @@ yard-lint lib/ --min-coverage 80
 
 | Option | Description |
 |--------|-------------|
-| `--diff [REF]` | Lint only files changed since REF (default: auto-detect main/master) |
+| `--diff [REF\|PATH]` | Lint only files changed since REF (default: `DiffMode/DefaultBaseRef`, else auto-detect main/master). A value that is not a resolvable ref but is an existing path (e.g. `--diff lib/`) is treated as the path to lint. |
 | `--staged` | Lint only staged files |
-| `--changed` | Lint only uncommitted files |
+| `--changed` | Lint only uncommitted files (staged, unstaged, and untracked) |
 
 Examples:
 ```bash
@@ -495,7 +497,6 @@ yard-lint lib/ --format json
 | `offenses[].message` | String | Human-readable offense description |
 | `offenses[].location` | String | Absolute file path |
 | `offenses[].location_line` | Integer | Line number within the file |
-```
 
 ### Use Cases
 
@@ -628,6 +629,8 @@ YARD-Lint uses exit codes to indicate success or failure.
 |-----------|---------|
 | `0` | Success (no offenses above threshold) |
 | `1` | Failure (offenses found or coverage below minimum) |
+
+**Note on unparseable files**: a Ruby file YARD cannot parse is reported by `Warnings/SyntaxError` (severity `error`), so it counts toward the exit code under every `FailOnSeverity` except `never`. A run no longer exits `0` over code that does not even parse. When a minimum coverage is required but coverage cannot be determined (e.g. the `yard` stats subprocess failed), the run also fails safe rather than reporting a misleading 100%.
 
 ### Controlling Exit Behavior
 

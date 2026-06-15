@@ -90,6 +90,10 @@ Documentation/UndocumentedObjects:
   Severity: warning
 ```
 
+**Preserved when `.yard-lint.yml` already exists**: `--auto-gen-config` edits the file **textually** — your existing comments, formatting, and key order are kept, and only the `inherit_from` entry is added (or the todo file is inserted into an existing `inherit_from` list). It no longer round-trips the config through YAML and strips your comments.
+
+**Accurate baseline**: only offenses that are not already silenced by a per-validator `Exclude` pattern are written into `.yard-lint-todo.yml`, and offenses without a location are dropped — so the generated baseline matches what a normal run reports (you won't keep seeing files you just baselined). Files at the project root are excluded with a working `**/*` pattern.
+
 ## Incremental Workflow
 
 ### Step-by-Step Adoption
@@ -236,6 +240,12 @@ Generate todo file with custom config location:
 ```bash
 yard-lint --auto-gen-config --config config/yard-lint.yml
 ```
+
+The `-c`/`--config` path is honored end to end: the `inherit_from` link to the todo file is added to the **named** config (`config/yard-lint.yml`), not to a separate `./.yard-lint.yml`. The same is true for `yard-lint --update -c config/yard-lint.yml`, which updates the named file in place.
+
+### Preserving Inheritance on `--update`
+
+`yard-lint --update` regenerates your config with any new validators while **preserving** `inherit_from` and `inherit_gem` directives. This matters for the incremental-adoption workflow: updating a config that inherits `.yard-lint-todo.yml` keeps that link, so your baseline is not silently dropped (which would resurrect every silenced offense).
 
 ## Use Cases
 

@@ -1,6 +1,6 @@
 # Validators
 
-YARD-Lint includes 34 validators organized into four categories: Documentation, Tags, Warnings, and Semantic validators.
+YARD-Lint includes 35 validators organized into four categories: Documentation, Tags, Warnings, and Semantic validators.
 
 ## Table of Contents
 
@@ -18,7 +18,7 @@ YARD-Lint includes 34 validators organized into four categories: Documentation, 
 |-----------|-------------|---------|----------------------|
 | **Documentation Validators** |
 | `Documentation/UndocumentedObjects` | Checks for classes, modules, and methods without documentation | Enabled (warning) | `Enabled`, `Severity`, `Exclude`, `ExcludedMethods`, `AllowedParentClasses` |
-| `Documentation/UndocumentedMethodArguments` | Checks for method parameters without `@param` tags | Enabled (warning) | `Enabled`, `Severity`, `Exclude`, `AllowedMethods`, `AllowedParentClasses` |
+| `Documentation/UndocumentedMethodArguments` | Checks for method parameters without `@param` tags (matched to each `@param` by name, so a misnamed tag is caught) | Enabled (warning) | `Enabled`, `Severity`, `Exclude`, `CheckParameterNames`, `SkipFullyUndocumented`, `AllowedMethods`, `AllowedParentClasses` |
 | `Documentation/UndocumentedBooleanMethods` | Checks that question mark methods document their boolean return | Enabled (warning) | `Enabled`, `Severity`, `Exclude`, `AllowedParentClasses` |
 | `Documentation/UndocumentedOptions` | Detects methods with options hash/kwargs parameters but no `@option` tags | Enabled (warning) | `Enabled`, `Severity`, `Exclude`, `AllowedParentClasses` |
 | `Documentation/MissingReturn` | Requires `@return` tags on all methods (opt-in for strict documentation) | Disabled (opt-in) | `Enabled`, `Severity`, `Exclude`, `ExcludedMethods`, `AllowedParentClasses` |
@@ -31,7 +31,7 @@ YARD-Lint includes 34 validators organized into four categories: Documentation, 
 | **Tags Validators** |
 | `Tags/MissingYield` | Detects methods that call `yield` without a `@yield`, `@yieldparam`, or `@yieldreturn` tag | Disabled (opt-in) | `Enabled`, `Severity`, `Exclude` |
 | `Tags/Order` | Enforces consistent ordering of YARD tags | Enabled (convention) | `Enabled`, `Severity`, `Exclude`, `EnforcedOrder` |
-| `Tags/InvalidTypes` | Validates type definitions in `@param`, `@return`, `@option` tags | Enabled (warning) | `Enabled`, `Severity`, `Exclude`, `ValidatedTags`, `ExtraTypes` |
+| `Tags/InvalidTypes` | Validates type definitions in `@param`, `@return`, `@option` tags | Enabled (warning) | `Enabled`, `Severity`, `Exclude`, `ValidatedTags`, `ExtraTypes`, `StrictConstantNames` |
 | `Tags/TypeSyntax` | Validates YARD type syntax (detects unclosed brackets, empty generics, etc.) | Enabled (warning) | `Enabled`, `Severity`, `Exclude`, `ValidatedTags` |
 | `Tags/NonAsciiType` | Detects non-ASCII characters in type specifications (e.g., `…`, `→`, `—`) | Enabled (warning) | `Enabled`, `Severity`, `Exclude`, `ValidatedTags` |
 | `Tags/MeaninglessTag` | Detects `@param`/`@option` tags on classes, modules, or constants (only valid on methods) | Enabled (warning) | `Enabled`, `Severity`, `Exclude`, `CheckedTags`, `InvalidObjectTypes` |
@@ -39,13 +39,14 @@ YARD-Lint includes 34 validators organized into four categories: Documentation, 
 | `Tags/TagTypePosition` | Validates type annotation position (`@param name [Type]` vs `@param [Type] name`) | Enabled (convention) | `Enabled`, `Severity`, `Exclude`, `CheckedTags`, `EnforcedStyle` |
 | `Tags/ApiTags` | Enforces `@api` tags on public objects | Disabled (opt-in) | `Enabled`, `Severity`, `Exclude`, `AllowedApis` |
 | `Tags/OptionTags` | Requires `@option` tags for methods with options parameters | Enabled (warning) | `Enabled`, `Severity`, `Exclude` |
-| `Tags/ExampleSyntax` | Validates Ruby syntax in `@example` tags to catch broken code examples | Enabled (warning) | `Enabled`, `Severity`, `Exclude` |
+| `Tags/ExampleSyntax` | Validates Ruby syntax in `@example` tags to catch broken code examples | Enabled (warning) | `Enabled`, `Severity`, `Exclude`, `SkipNonRuby` |
 | `Tags/ExampleStyle` | Validates code style in `@example` tags using RuboCop or StandardRB | Disabled (opt-in) | `Enabled`, `Severity`, `Exclude`, `Linter`, `SkipPatterns`, `DisabledCops` |
 | `Tags/RedundantParamDescription` | Detects meaningless parameter descriptions that add no value beyond the parameter name | Enabled (convention) | `Enabled`, `Severity`, `Exclude`, `CheckedTags`, `Articles`, `MaxRedundantWords`, `GenericTerms`, `LowValueConnectors`, `LowValueVerbs`, `EnabledPatterns` |
-| `Tags/InformalNotation` | Detects informal notation patterns (`Note:`, `TODO:`, etc.) and suggests proper YARD tags | Enabled (warning) | `Enabled`, `Severity`, `Exclude`, `CaseSensitive`, `RequireStartOfLine`, `Patterns` |
+| `Tags/InformalNotation` | Detects informal notation patterns (`Note:`, `TODO:`, etc.) and suggests proper YARD tags | Enabled (warning) | `Enabled`, `Severity`, `Exclude`, `CaseSensitive`, `RequireStartOfLine`, `SkipIndentedCodeBlocks`, `Patterns` |
 | `Tags/TagGroupSeparator` | Enforces blank line separators between different YARD tag groups (e.g., between `@param` and `@return` tags) | Disabled (opt-in) | `Enabled`, `Severity`, `Exclude`, `TagGroups`, `RequireAfterDescription` |
 | `Tags/ForbiddenTags` | Detects forbidden tag and type combinations (e.g., `@return [void]`, `@param [Object]`) | Disabled (opt-in) | `Enabled`, `Severity`, `Exclude`, `ForbiddenPatterns` |
 | **Warnings Validators** |
+| `Warnings/SyntaxError` | Detects Ruby files YARD cannot parse (syntax errors) — reported as an offense instead of being silently skipped | Enabled (error) | `Enabled`, `Severity`, `Exclude` |
 | `Warnings/UnknownTag` | Detects unknown YARD tags with "did you mean" suggestions | Enabled (error) | `Enabled`, `Severity`, `Exclude` |
 | `Warnings/UnknownDirective` | Detects unknown YARD directives | Enabled (error) | `Enabled`, `Severity`, `Exclude` |
 | `Warnings/InvalidTagFormat` | Detects malformed tag syntax | Enabled (error) | `Enabled`, `Severity`, `Exclude` |
@@ -53,7 +54,7 @@ YARD-Lint includes 34 validators organized into four categories: Documentation, 
 | `Warnings/DuplicatedParameterName` | Detects duplicate `@param` tags | Enabled (error) | `Enabled`, `Severity`, `Exclude` |
 | `Warnings/UnknownParameterName` | Detects `@param` tags for non-existent parameters with "did you mean" suggestions | Enabled (error) | `Enabled`, `Severity`, `Exclude` |
 | **Semantic Validators** |
-| `Semantic/AbstractMethods` | Ensures `@abstract` methods don't have real implementations | Enabled (warning) | `Enabled`, `Severity`, `Exclude` |
+| `Semantic/AbstractMethods` | Ensures `@abstract` methods don't have real implementations | Enabled (warning) | `Enabled`, `Severity`, `Exclude`, `AllowedImplementations` |
 
 ## Documentation Validators
 
@@ -110,7 +111,7 @@ end
 
 ### Documentation/UndocumentedMethodArguments
 
-**Description**: Checks for method parameters without `@param` tags.
+**Description**: Checks for method parameters without `@param` tags. By default each parameter is matched to a `@param` tag **by name**, so a misnamed tag (e.g. `@param wrong` for `def push(item)`) is caught — not just a missing one. Block (`&block`) and splat (`*args`, `**opts`) parameters are excluded from the check (blocks are documented with `@yield`).
 
 **Default**: Enabled (warning)
 
@@ -119,6 +120,12 @@ end
 Documentation/UndocumentedMethodArguments:
   Enabled: true
   Severity: warning
+  # Match each parameter to a @param tag by name (default). Set to false to fall
+  # back to a lenient count-only comparison (any N tags satisfy N parameters).
+  CheckParameterNames: true
+  # Opt-in: skip methods that have no documentation at all, leaving them to
+  # Documentation/UndocumentedObjects instead of reporting the same method twice.
+  SkipFullyUndocumented: false
   AllowedParentClasses:
     - StandardError      # Skip @param checks for error subclass methods
   AllowedMethods:
@@ -127,6 +134,10 @@ Documentation/UndocumentedMethodArguments:
     - initialize/1       # Skip only if method has exactly 1 parameter
     - '/^on_/'           # Skip methods matching a regex
 ```
+
+**CheckParameterNames** (default `true`): Match each parameter to a `@param` tag by name. When `true`, a `@param` whose name does not correspond to any real parameter no longer silently satisfies the check — a misnamed tag is reported. Set to `false` to restore the older lenient behaviour, where the validator only compares the *count* of `@param` tags against the parameter count.
+
+**SkipFullyUndocumented** (default `false`): When `true`, methods with no documentation at all are skipped here and left to `Documentation/UndocumentedObjects`, avoiding a double report for the same method. When `false`, a fully undocumented method with parameters is flagged by both validators.
 
 **AllowedMethods**: Skip the `@param` check for methods that match any of the listed patterns. Accepts the same pattern syntax as `ExcludedMethods` in `UndocumentedObjects`: exact names, arity notation (`name/N`), and regex patterns (`/pattern/`).
 
@@ -139,7 +150,12 @@ Documentation/UndocumentedMethodArguments:
 def create_user(name, email)
 end
 
-# Good: All parameters documented
+# Bad: @param name does not match the parameter (caught when CheckParameterNames is true)
+# @param wrong [String] the item to add
+def push(item)
+end
+
+# Good: All parameters documented, names match
 # Creates a new user
 # @param name [String] the user's name
 # @param email [String] the user's email address
@@ -448,7 +464,7 @@ end
 
 ### Tags/InvalidTypes
 
-**Description**: Validates type definitions in `@param`, `@return`, `@option` tags against valid Ruby classes.
+**Description**: Validates type definitions in `@param`, `@return`, `@option` tags against valid Ruby classes. Accepts all built-in Ruby classes, constants, and a set of YARD pseudo-types (`nil`, `true`, `false`, `self`, `void`, `undefined`, `unspecified`, `unknown`, and `Boolean`).
 
 **Default**: Enabled (warning)
 
@@ -464,13 +480,23 @@ Tags/InvalidTypes:
   ExtraTypes:
     - CustomType
     - MyNamespace::CustomType
+  # Opt-in: flag CamelCase type names that are neither loaded Ruby constants nor
+  # defined in the analyzed codebase's YARD registry (catches typos like `Strng`).
+  StrictConstantNames: false
 ```
+
+**StrictConstantNames** (default `false`): By default the type check is lenient — any syntactically valid constant name is accepted, so a misspelled class name like `Strng` is not flagged. With `StrictConstantNames: true`, a CamelCase type that is neither a loaded Ruby constant nor resolvable in the analyzed codebase's YARD registry is reported. It is **off by default** because a type defined only in an un-analyzed dependency would otherwise be flagged — add such types to `ExtraTypes` to silence them. The strict template (`yard-lint --init --strict`) enables this option.
 
 **Example Violation**:
 ```ruby
 # Bad: InvalidClassName is not a valid Ruby class
 # @param user [InvalidClassName] the user
 def process(user)
+end
+
+# Caught only with StrictConstantNames: true (a typo, not a real constant)
+# @return [Strng] the rendered output
+def render
 end
 
 # Good: String is a valid Ruby class
@@ -607,15 +633,35 @@ end
 
 ### Tags/ExampleSyntax
 
-**Description**: Validates Ruby syntax in `@example` tags.
+**Description**: Validates Ruby syntax in `@example` tags. Every `@example` body is compiled as Ruby, so by default an irb/pry session, its `=>` output, or a shell `$` transcript is reported as a syntax error.
 
 **Default**: Enabled (warning)
+
+**Configuration Options**:
+```yaml
+Tags/ExampleSyntax:
+  Enabled: true
+  Severity: warning
+  # Opt-in: skip @example blocks that are interactive console transcripts
+  # (irb/pry sessions, their `=>` output, or shell `$` prompts) rather than
+  # runnable Ruby. Off by default so a genuine syntax error is not hidden.
+  SkipNonRuby: false
+```
+
+**SkipNonRuby** (default `false`): When `true`, `@example` blocks that look like interactive console transcripts (irb/pry sessions, lines showing `=>` output, or shell `$` prompts) are skipped instead of being compiled as Ruby. It is **off by default** so that a real syntax error in an ordinary example is not silently hidden.
 
 **Example Violation**:
 ```ruby
 # Bad: Invalid Ruby syntax in example
 # @example
 #   user = User.new(
+def create_user
+end
+
+# Skipped only with SkipNonRuby: true (an irb transcript, not runnable Ruby)
+# @example
+#   irb> User.new(name: 'John')
+#   => #<User name="John">
 def create_user
 end
 
@@ -663,9 +709,24 @@ See [Advanced Usage](Advanced-Usage#validating-code-example-style) for details.
 
 ### Tags/InformalNotation
 
-**Description**: Detects informal notation patterns and suggests proper YARD tags.
+**Description**: Detects informal notation patterns and suggests proper YARD tags. Fenced (` ``` `) code blocks are always skipped.
 
 **Default**: Enabled (warning)
+
+**Configuration Options**:
+```yaml
+Tags/InformalNotation:
+  Enabled: true
+  Severity: warning
+  CaseSensitive: false
+  RequireStartOfLine: true
+  # Opt-in: also skip 4-space/tab indented Markdown code blocks (not just
+  # fenced ``` blocks). Off by default — indented text is also used for list
+  # continuations and wrapped prose, which would then be skipped too.
+  SkipIndentedCodeBlocks: false
+```
+
+**SkipIndentedCodeBlocks** (default `false`): The validator always skips fenced (` ``` `) code blocks. With `SkipIndentedCodeBlocks: true`, 4-space/tab indented Markdown code blocks are skipped too, so informal-looking text inside an indented code sample (e.g. `Note:`) is not flagged. It is **off by default** because indented text is also used for list continuations and wrapped prose.
 
 **Example Violation**:
 ```ruby
@@ -753,6 +814,27 @@ end
 
 These validators catch YARD parser errors and documentation issues.
 
+### Warnings/SyntaxError
+
+**Description**: Detects Ruby files that YARD cannot parse. A file with a syntax error used to be silently skipped — it registered no objects, produced no offense, and a run could exit `0` over code that does not even parse. The parser error is now surfaced as an offense (with file and line), so the run exits non-zero.
+
+**Default**: Enabled (error)
+
+**Message**: `File could not be parsed by YARD and was skipped: <details>`
+
+**Example**:
+```ruby
+# Bad: this file does not parse — reported instead of skipped
+def broken(
+  # missing closing paren and body
+```
+
+**Disable** (to restore the old silent-skip behaviour):
+```yaml
+Warnings/SyntaxError:
+  Enabled: false
+```
+
 ### Warnings/UnknownTag
 
 **Description**: Detects unknown YARD tags with "did you mean" suggestions.
@@ -823,6 +905,20 @@ These validators check semantic correctness of documentation.
 **Description**: Ensures `@abstract` methods don't have real implementations.
 
 **Default**: Enabled (warning)
+
+**Configuration Options**:
+```yaml
+Semantic/AbstractMethods:
+  Enabled: true
+  Severity: warning
+  # Body lines matching any of these patterns (compiled as regexps) do not count
+  # as a real implementation. Defaults cover the common raise-NotImplementedError forms.
+  AllowedImplementations:
+    - 'raise NotImplementedError'
+    - 'raise NotImplementedError, ".+"'
+```
+
+**AllowedImplementations**: A list of patterns (compiled as regular expressions) describing body lines that are allowed in an `@abstract` method without counting as a real implementation. Defaults to the two `raise NotImplementedError` forms shown above; override it to allow other placeholder bodies (for example a custom `raise AbstractMethodError`). A multi-line `raise NotImplementedError, "message"` is matched even when the message spills onto a continuation line.
 
 **Example Violation**:
 ```ruby

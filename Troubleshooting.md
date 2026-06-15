@@ -115,12 +115,7 @@ Documentation/UndocumentedObjects:
   Enabled: true
 ```
 
-2. List all available validators:
-```bash
-yard-lint --list-validators
-```
-
-3. See [Validators](Validators) reference.
+2. See the [Validators](Validators) reference for the complete list of validator names (the same link YARD-Lint prints in the error message).
 
 ### "Invalid Severity: 'value'"
 
@@ -460,6 +455,25 @@ Tags/InvalidTypes:
 # @param user [MyClass] not [myClass] or [Myclass]
 ```
 
+### `StrictConstantNames` Flags a Type Defined in a Dependency
+
+**Problem**: After enabling `Tags/InvalidTypes: StrictConstantNames: true` (or using the strict template), a type that is real — but defined only in an un-analyzed gem — is reported.
+
+**Cause**: `StrictConstantNames` flags CamelCase types that are neither loaded Ruby constants nor defined in *your* analyzed codebase. Types living only in dependencies you don't analyze can't be resolved.
+
+**Solutions**:
+
+1. Add the type(s) to `ExtraTypes`:
+```yaml
+Tags/InvalidTypes:
+  StrictConstantNames: true
+  ExtraTypes:
+    - Faraday::Response
+    - Dry::Monads::Result
+```
+
+2. Or leave `StrictConstantNames: false` (the default) if your project documents many dependency types.
+
 ### Method Excluded but Still Reported
 
 **Problem**: Method in `ExcludedMethods` but still shows violations.
@@ -637,6 +651,19 @@ Documentation/UndocumentedObjects:
 ### Q: Why does YARD-Lint report issues YARD doesn't?
 
 **A**: YARD-Lint is stricter than YARD. YARD generates documentation with warnings; YARD-Lint enforces quality standards.
+
+### Q: A file that used to pass now fails with "File could not be parsed by YARD"
+
+**A**: The `Warnings/SyntaxError` validator (enabled by default, severity `error`) reports Ruby files YARD cannot parse, instead of silently skipping them as earlier versions did. Fix the syntax error in the reported file. If you genuinely need the old skip-it-quietly behaviour, disable the validator:
+
+```yaml
+Warnings/SyntaxError:
+  Enabled: false
+```
+
+### Q: `--changed` ignores my brand-new file
+
+**A**: It no longer does — `--changed` includes untracked, non-ignored files, so a `.rb` file you just created is linted before you `git add` it. (Ignored files, e.g. those matched by `.gitignore`, are still skipped.)
 
 ### Q: How do I fix "meaningless parameter descriptions"?
 

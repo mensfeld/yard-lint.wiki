@@ -1,6 +1,6 @@
 # Features
 
-YARD-Lint provides comprehensive validation for YARD documentation across 33 features organized into categories.
+YARD-Lint provides comprehensive validation for YARD documentation, backed by [35 validators](Validators), organized into the categories below.
 
 ## Table of Contents
 
@@ -47,9 +47,9 @@ end
 
 ### Missing Parameter Documentation
 
-**What it does**: Detects method parameters without `@param` tags.
+**What it does**: Detects method parameters without `@param` tags. By default each parameter is matched to a `@param` tag **by name**, so a misnamed tag (e.g. `@param wrong` for `def push(item)`) is caught too — not just a missing one. Set `CheckParameterNames: false` to fall back to a lenient count-only comparison. Block and splat parameters are excluded from the check.
 
-**Why it matters**: Parameter documentation helps developers understand what arguments a method expects.
+**Why it matters**: Parameter documentation helps developers understand what arguments a method expects. A `@param` whose name has drifted from the code is worse than none — it trains both humans and AI assistants on the wrong signature.
 
 **Example Violation**:
 ```ruby
@@ -189,6 +189,13 @@ def process(user)
 end
 ```
 
+**Catching misspelled class names (opt-in)**: By default any syntactically valid constant name is accepted, so a typo like `Strng` slips through. Enable `StrictConstantNames: true` to flag CamelCase types that are neither loaded Ruby constants nor defined in your analyzed codebase. Add legitimate types from un-analyzed dependencies to `ExtraTypes`. The strict template (`--init --strict`) turns this on.
+
+```yaml
+Tags/InvalidTypes:
+  StrictConstantNames: true
+```
+
 **Related Validators**: `Tags/InvalidTypes`
 
 ### Invalid Type Syntax
@@ -221,7 +228,7 @@ end
 - Generic collections: `Array<String>`, `Hash{Symbol => String}`
 - Tuple (fixed-length array): `(String, Integer)`
 - Literal types: `:error`, `"read"`, `-1`, `2.5`
-- YARD pseudo-types: `void`, `nil`, `self`, `true`, `false`, `undefined`, `unspecified`, `unknown`
+- YARD pseudo-types: `void`, `nil`, `self`, `true`, `false`, `Boolean`, `undefined`, `unspecified`, `unknown`
 
 **Related Validators**: `Tags/TypeSyntax`, `Tags/InvalidTypes`
 
@@ -411,7 +418,7 @@ Tags/ForbiddenTags:
 
 ### Example Code Syntax Validation
 
-**What it does**: Validates Ruby syntax in `@example` tags to catch broken code examples.
+**What it does**: Validates Ruby syntax in `@example` tags to catch broken code examples. Every example body is compiled as Ruby; enable `SkipNonRuby: true` to skip `@example` blocks that are interactive console transcripts (irb/pry sessions, `=>` output, shell `$` prompts) rather than runnable code.
 
 **Why it matters**: Broken examples frustrate users and reduce documentation quality.
 
@@ -564,7 +571,7 @@ end
 
 ### Informal Notation Patterns
 
-**What it does**: Detects `Note:`, `TODO:`, `See:` etc. and suggests proper YARD tags (`@note`, `@todo`, `@see`).
+**What it does**: Detects `Note:`, `TODO:`, `See:` etc. and suggests proper YARD tags (`@note`, `@todo`, `@see`). Fenced code blocks are always skipped; enable `SkipIndentedCodeBlocks: true` to also skip 4-space/tab indented Markdown code blocks.
 
 **Why it matters**: Proper tags enable tool integration and consistent formatting.
 
@@ -749,13 +756,32 @@ end
 
 ## Developer Experience
 
+### Parse Error Detection
+
+**What it does**: Reports Ruby files that YARD cannot parse (syntax errors) as an offense instead of silently skipping them.
+
+**Why it matters**: A file with a syntax error used to register no objects and produce no offense, so a run could exit `0` over code that does not even parse. The error is now surfaced (with file and line) and the run exits non-zero — you never pass a green check over unparseable code.
+
+**Example**:
+```ruby
+# Bad: file does not parse — reported, not skipped
+def broken(
+  # missing closing paren and body
+```
+
+Enabled by default at `error` severity. Disable with `Warnings/SyntaxError: { Enabled: false }` to restore the old silent-skip behaviour.
+
+**Related Validators**: `Warnings/SyntaxError`
+
 ### YARD Warnings Detection
 
 **What it does**: Catches YARD parser warnings including:
-- Unknown tags
-- Invalid directives
+- Unknown tags (with "did you mean" suggestions, including directive forms like `@!parse`)
+- Unknown directives
+- Invalid tag / directive formats
 - Duplicated parameter names
-- Malformed syntax
+- `@param` tags for non-existent parameters
+- Files that fail to parse (see [Parse Error Detection](#parse-error-detection))
 
 **Why it matters**: YARD warnings indicate parsing failures that break tooling.
 
@@ -772,7 +798,7 @@ end
 # @!method invalid_syntax
 ```
 
-**Related Validators**: `Warnings/UnknownTag`, `Warnings/UnknownDirective`, `Warnings/InvalidTagFormat`, `Warnings/InvalidDirectiveFormat`, `Warnings/DuplicatedParameterName`
+**Related Validators**: `Warnings/SyntaxError`, `Warnings/UnknownTag`, `Warnings/UnknownDirective`, `Warnings/InvalidTagFormat`, `Warnings/InvalidDirectiveFormat`, `Warnings/DuplicatedParameterName`, `Warnings/UnknownParameterName`
 
 ### Smart Suggestions
 
@@ -816,7 +842,7 @@ See [Configuration](Configuration#configuration-validation) for details.
 
 ## Summary
 
-YARD-Lint's 33 features work together to ensure:
+YARD-Lint's features work together to ensure:
 
 1. **Completeness**: All code objects are documented
 2. **Accuracy**: Types and parameters match actual code

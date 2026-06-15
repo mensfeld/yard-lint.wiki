@@ -44,8 +44,6 @@ AllValidators:
   DiffMode:
     # Default base ref for --diff (auto-detects main/master if not specified)
     DefaultBaseRef: ~
-    # Include untracked files in diff mode (not yet implemented)
-    IncludeUntracked: false
 
 # Individual validator configuration
 Documentation/UndocumentedObjects:
@@ -65,6 +63,10 @@ Documentation/UndocumentedMethodArguments:
   Description: 'Checks for method parameters without @param tags.'
   Enabled: true
   Severity: warning
+  # Match each parameter to a @param tag by name (default). false = count-only.
+  CheckParameterNames: true
+  # Opt-in: skip methods with no documentation at all (left to UndocumentedObjects).
+  SkipFullyUndocumented: false
 
 Documentation/UndocumentedBooleanMethods:
   Description: 'Checks that question mark methods document their boolean return.'
@@ -99,6 +101,9 @@ Tags/InvalidTypes:
   ExtraTypes:
     - CustomType
     - MyType
+  # Opt-in: flag CamelCase types that are not loaded constants nor defined in the
+  # analyzed codebase (catches typos like `Strng`). Strict template enables this.
+  StrictConstantNames: false
 
 Tags/TypeSyntax:
   Description: 'Validates YARD type syntax using YARD parser.'
@@ -158,6 +163,11 @@ Tags/OptionTags:
   Severity: warning
 
 # Warnings validators - catches YARD parser errors
+Warnings/SyntaxError:
+  Description: 'Detects Ruby files YARD cannot parse (syntax errors).'
+  Enabled: true
+  Severity: error
+
 Warnings/UnknownTag:
   Description: 'Detects unknown YARD tags.'
   Enabled: true
@@ -270,7 +280,7 @@ $ yard-lint lib/
 Error: Invalid configuration detected:
   Unknown validator: 'UndocumentedMethod'
     Did you mean: Documentation/UndocumentedObjects?
-    Run `yard-lint --list-validators` to see all available validators
+    See https://github.com/mensfeld/yard-lint/wiki/Validators for all available validators
 ```
 
 #### Typo in Severity Level
@@ -335,8 +345,7 @@ Configure behavior for all validators using the `AllValidators` section:
 | `Exclude` | File patterns to exclude from all validators. Per-validator exclusions are additive. | `['\.git', 'vendor/**/*', 'node_modules/**/*', 'spec/**/*', 'test/**/*']` | Array of glob patterns |
 | `FailOnSeverity` | Exit with error code for this severity level and above | `warning` | `error`, `warning`, `convention`, or `never` |
 | `MinCoverage` | Minimum documentation coverage percentage required | `0.0` | Float (0-100) |
-| `DiffMode/DefaultBaseRef` | Default base ref for `--diff` (auto-detects main/master if not specified) | `nil` | String or nil |
-| `DiffMode/IncludeUntracked` | Include untracked files in diff mode | `false` | Boolean (not yet implemented) |
+| `DiffMode/DefaultBaseRef` | Default base ref for `--diff` (used before auto-detecting main/master; also lets `--diff` work on repos that have neither) | `nil` | String or nil |
 
 ### Example: Global Configuration
 
@@ -389,6 +398,26 @@ ValidatorName:
 ### Validator-Specific Options
 
 Each validator may have additional options. See [Validators](Validators) for details on each validator's options.
+
+### Category-Level Configuration
+
+You can enable or disable an entire category (department) of validators with a single key. A category key is the prefix before the `/` in a validator name — `Documentation`, `Tags`, `Warnings`, or `Semantic`:
+
+```yaml
+# Turn off every Documentation/* validator at once
+Documentation:
+  Enabled: false
+```
+
+An explicit per-validator `Enabled` setting always takes precedence over the category-level one, so you can disable a whole category and re-enable a single member:
+
+```yaml
+Tags:
+  Enabled: false      # disable all Tags/* validators
+
+Tags/InvalidTypes:
+  Enabled: true       # ...except this one
+```
 
 ## Per-Validator Exclusions
 

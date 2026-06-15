@@ -63,6 +63,16 @@ yard-lint lib/ --diff v1.0.0
 2. Filters for Ruby files (`.rb`)
 3. Lints only those files
 
+**Passing a path instead of a ref**: because the ref is optional, `--diff` also accepts a path. If the value is not a resolvable git ref but *is* an existing path (e.g. `--diff lib/`), it is treated as the path to lint and the base ref is auto-detected (or taken from `DefaultBaseRef`). An explicit ref (`--diff main`), a ref plus path (`--diff main lib/`), and an unknown ref (which still errors) are unaffected.
+
+```bash
+# Treated as a path — base ref auto-detected
+yard-lint --diff lib/
+
+# Ref + path
+yard-lint --diff main lib/
+```
+
 ### --staged
 
 Lint only files in the git staging area (files added with `git add`).
@@ -81,7 +91,7 @@ yard-lint lib/ --staged
 
 ### --changed
 
-Lint only uncommitted changes (both staged and unstaged).
+Lint only uncommitted changes — staged, unstaged, **and untracked** (brand-new, not-yet-added) files.
 
 **Syntax**:
 ```bash
@@ -89,11 +99,12 @@ yard-lint lib/ --changed
 ```
 
 **How it works**:
-1. Runs `git diff HEAD --name-only`
-2. Filters for Ruby files
-3. Lints only those files
+1. Runs `git diff HEAD --name-only` (tracked changes)
+2. Adds untracked, non-ignored files (`git ls-files --others --exclude-standard`)
+3. Filters for Ruby files
+4. Lints only those files
 
-**Perfect for**: Local development workflow
+**Perfect for**: Local development workflow — a new file you just created is linted before you ever `git add` it.
 
 ## Use Cases
 
@@ -106,7 +117,7 @@ Validate documentation before committing:
 # .git/hooks/pre-commit
 
 # Lint only staged files
-bundle exec yard-lint lib/ --staged --fail-on-severity error
+bundle exec yard-lint lib/ --staged
 
 if [ $? -ne 0 ]; then
   echo "Documentation violations found. Fix before committing."
@@ -124,10 +135,12 @@ repos:
       - id: yard-lint
         name: YARD-Lint
         entry: bundle exec yard-lint
-        args: [lib/, --staged, --fail-on-severity, error]
+        args: [lib/, --staged]
         language: system
         types: [ruby]
 ```
+
+**Note:** the failure threshold is controlled by `FailOnSeverity` in `.yard-lint.yml` (default `warning`) — there is no CLI flag for it. To block only on errors at commit time (letting warnings through), set `FailOnSeverity: error` in your config, or pass a dedicated config with `-c`.
 
 ### GitHub Actions CI/CD
 
@@ -205,8 +218,7 @@ yard-lint lib/ --diff main --min-coverage 100
     bundle exec yard-lint \
       lib/ \
       --diff origin/${{ github.base_ref }} \
-      --min-coverage 100 \
-      --fail-on-severity warning
+      --min-coverage 100
 ```
 
 Result: New code must be fully documented, but existing code is ignored.
@@ -256,6 +268,8 @@ Now `--diff` without arguments uses `develop`:
 yard-lint lib/ --diff
 # Equivalent to: yard-lint lib/ --diff develop
 ```
+
+`DefaultBaseRef` is consulted **before** the main/master auto-detection (an explicit `--diff REF` still wins). This also makes `--diff` usable on repositories whose default branch is neither `main` nor `master` — set `DefaultBaseRef` and auto-detection is no longer needed.
 
 ### Combine with Other Options
 
@@ -358,6 +372,18 @@ fatal: bad revision 'origin/main...HEAD'
 
 **No action needed**: This is handled automatically.
 
+### Running from a Subdirectory
+
+**Behavior**: Diff modes (`--diff`, `--staged`, `--changed`) work correctly when run from a repository subdirectory, not just the repo root. `git diff` reports paths relative to the repo root, and YARD-Lint resolves them against the root (`git rev-parse --show-toplevel`) rather than the current working directory.
+
+**No action needed**: This is handled automatically.
+
+### Files with Non-ASCII Names
+
+**Behavior**: Changed files whose names contain non-ASCII characters (e.g. `café.rb`) are found in diff modes. With git's default `core.quotepath=true` such paths are emitted C-quoted; YARD-Lint unquotes them before filtering, so the `.rb` suffix check no longer fails silently.
+
+**No action needed**: This is handled automatically.
+
 ### Only Linting Modified Lines?
 
 **Question**: Does `--diff` lint only modified lines within changed files?
@@ -398,7 +424,7 @@ Catch violations before committing:
 
 ```bash
 # .git/hooks/pre-commit
-bundle exec yard-lint lib/ --staged --fail-on-severity error
+bundle exec yard-lint lib/ --staged
 ```
 
 ### 3. Combine with --min-coverage
@@ -435,7 +461,7 @@ remote="$1"
 url="$2"
 
 # Lint files changed since origin/main
-bundle exec yard-lint lib/ --diff origin/main --fail-on-severity warning
+bundle exec yard-lint lib/ --diff origin/main
 ```
 
 ### 6. Document in README
@@ -454,15 +480,17 @@ bundle exec yard-lint lib/ --diff main
 
 ### 7. Use Different Severities for Different Contexts
 
+Failure severity is controlled by `FailOnSeverity` in config (default `warning`), not on the CLI. Keep per-context configs and select them with `-c`:
+
 ```bash
-# Pre-commit: Only block errors
-yard-lint lib/ --staged --fail-on-severity error
+# Pre-commit: block only errors (.yard-lint.pre-commit.yml -> FailOnSeverity: error)
+yard-lint lib/ --staged -c .yard-lint.pre-commit.yml
 
-# CI: Block warnings too
-yard-lint lib/ --diff main --fail-on-severity warning
+# CI: block warnings too (default FailOnSeverity: warning)
+yard-lint lib/ --diff main
 
-# Pre-release: Block even conventions
-yard-lint lib/ --diff main --fail-on-severity convention
+# Pre-release: block even conventions (.yard-lint.release.yml -> FailOnSeverity: convention)
+yard-lint lib/ --diff main -c .yard-lint.release.yml
 ```
 
 ## See Also

@@ -65,8 +65,7 @@ jobs:
         run: |
           bundle exec yard-lint \
             lib/ \
-            --diff origin/${{ github.base_ref }} \
-            --fail-on-severity warning
+            --diff origin/${{ github.base_ref }}
 ```
 
 ### With Coverage Enforcement
@@ -446,7 +445,7 @@ Create `.git/hooks/pre-commit`:
 echo "Running YARD-Lint on staged files..."
 
 # Run YARD-Lint on staged files
-bundle exec yard-lint lib/ --staged --fail-on-severity error
+bundle exec yard-lint lib/ --staged
 
 if [ $? -ne 0 ]; then
   echo "❌ YARD-Lint failed. Fix documentation violations before committing."
@@ -480,7 +479,7 @@ repos:
       - id: yard-lint
         name: YARD-Lint
         entry: bundle exec yard-lint
-        args: [lib/, --staged, --fail-on-severity, error]
+        args: [lib/, --staged]
         language: system
         types: [ruby]
         pass_filenames: false
@@ -526,7 +525,7 @@ remote="$1"
 url="$2"
 
 # Lint files changed since origin/main
-bundle exec yard-lint lib/ --diff origin/main --fail-on-severity warning
+bundle exec yard-lint lib/ --diff origin/main
 
 if [ $? -ne 0 ]; then
   echo "❌ YARD-Lint failed. Fix documentation violations before pushing."
@@ -596,15 +595,17 @@ run: bundle exec yard-lint lib/ --diff origin/${{ github.base_ref }}
 
 ### 3. Different Severities for Different Contexts
 
-```yaml
-# Pre-commit: Only errors
-pre-commit: yard-lint --staged --fail-on-severity error
+Failure severity is set by `FailOnSeverity` in config (default `warning`), not via a CLI flag. Keep per-context configs and select them with `-c`:
 
-# CI: Errors and warnings
-ci: yard-lint --diff main --fail-on-severity warning
+```bash
+# Pre-commit: block only errors (.yard-lint.pre-commit.yml -> FailOnSeverity: error)
+yard-lint --staged -c .yard-lint.pre-commit.yml
 
-# Pre-release: All issues
-release: yard-lint lib/ --fail-on-severity convention
+# CI: errors and warnings (default FailOnSeverity: warning)
+yard-lint --diff main
+
+# Pre-release: all issues (.yard-lint.release.yml -> FailOnSeverity: convention)
+yard-lint lib/ -c .yard-lint.release.yml
 ```
 
 ### 4. Cache Dependencies
@@ -625,11 +626,11 @@ cache:
 
 ### 5. Fail Fast for Errors
 
-Use `--fail-on-severity error` for quick feedback:
+Set `FailOnSeverity: error` in a config for quick error-only feedback (there is no CLI flag for it):
 
 ```yaml
 - name: Quick check for errors
-  run: bundle exec yard-lint lib/ --fail-on-severity error --no-progress
+  run: bundle exec yard-lint lib/ -c .yard-lint.errors-only.yml --no-progress
 ```
 
 ### 6. Save Reports as Artifacts
