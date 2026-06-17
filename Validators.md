@@ -1,6 +1,6 @@
 # Validators
 
-YARD-Lint includes 35 validators organized into four categories: Documentation, Tags, Warnings, and Semantic validators.
+YARD-Lint includes 36 validators organized into four categories: Documentation, Tags, Warnings, and Semantic validators.
 
 ## Table of Contents
 
@@ -27,6 +27,7 @@ YARD-Lint includes 35 validators organized into four categories: Documentation, 
 | `Documentation/BlankLineBeforeDefinition` | Detects blank lines between documentation and definitions (single blank = convention violation, 2+ blank = orphaned docs) | Enabled (convention) | `Enabled`, `Severity`, `OrphanedSeverity`, `Exclude`, `EnabledPatterns` |
 | `Documentation/OrphanedDocComment` | Detects YARD-tagged comment blocks not attached to any documentable construct (YARD silently drops them) | Enabled (warning) | `Enabled`, `Severity`, `Exclude` |
 | `Documentation/LineLength` | Detects documentation comment lines exceeding a configured maximum length | Disabled (opt-in) | `Enabled`, `Severity`, `Exclude`, `MaxLength` |
+| `Documentation/UnderfilledLines` | Detects documentation prose that wraps before using the available line width (the inverse of `LineLength`) | Disabled (opt-in) | `Enabled`, `Severity`, `Exclude`, `MaxLength`, `MinTrailingSpace`, `MinParagraphLines`, `SentenceEndChars`, `SkipNonAscii` |
 | `Documentation/TextSubstitution` | Detects forbidden characters or strings in documentation and suggests replacements | Disabled (opt-in) | `Enabled`, `Severity`, `Exclude`, `Substitutions` |
 | **Tags Validators** |
 | `Tags/MissingYield` | Detects methods that call `yield` without a `@yield`, `@yieldparam`, or `@yieldreturn` tag | Disabled (opt-in) | `Enabled`, `Severity`, `Exclude` |
@@ -382,6 +383,41 @@ end
 def process(value)
 end
 ```
+
+### Documentation/UnderfilledLines
+
+**Description**: The inverse of `Documentation/LineLength`. Detects documentation prose that wraps *too early* — text that uses only a fraction of the available width and spills onto extra lines (common in AI-generated docs). Reports one offense per paragraph, and only when re-wrapping its words at `MaxLength` would use fewer lines, the widest line wastes at least `MinTrailingSpace` columns, and the paragraph is not deliberately broken one sentence/clause per line. Only the free-text description body is checked — YARD tags, fenced/indented code, lists, tables, headings, blockquotes and non-ASCII text are skipped. Disabled by default.
+
+**Default**: Disabled (opt-in, convention)
+
+**Configuration Options**:
+```yaml
+Documentation/UnderfilledLines:
+  Enabled: true
+  Severity: convention
+  MaxLength: 120           # target width (match your Documentation/LineLength)
+  MinTrailingSpace: 20     # only flag when the widest line wastes >= this many columns
+  MinParagraphLines: 2     # never flag a single-line description
+  SentenceEndChars: ['.', '?', '!', ':', ';']  # lines ending here are intentional breaks
+  SkipNonAscii: true       # skip CJK/emoji paragraphs (String#length != display width)
+```
+
+**Example Violation**:
+```ruby
+# Bad: prose wraps at ~55 columns when 120 are available
+# Processes the incoming payload and returns a normalized
+# hash that downstream consumers can rely on for routing.
+def process(payload)
+end
+
+# Good: prose fills the available width before wrapping
+# Processes the incoming payload and returns a normalized hash that downstream
+# consumers can rely on for routing.
+def process(payload)
+end
+```
+
+**Note**: Projects that use semantic line breaks (one sentence/clause per line, see [sembr.org](https://sembr.org)) are never flagged.
 
 ### Documentation/TextSubstitution
 

@@ -1,6 +1,6 @@
 # Features
 
-YARD-Lint provides comprehensive validation for YARD documentation, backed by [35 validators](Validators), organized into the categories below.
+YARD-Lint provides comprehensive validation for YARD documentation, backed by [36 validators](Validators), organized into the categories below.
 
 ## Table of Contents
 
@@ -673,6 +673,25 @@ end
 ```
 
 **Configuration**: `Documentation/LineLength` (disabled by default, `MaxLength: 120`)
+
+**Related Validators**: `Documentation/LineLength`
+
+### Under-Filled Documentation Lines
+
+**What it does**: The inverse of Line Length — flags documentation prose that wraps *before* using the available width, so it spills onto more lines than necessary.
+
+**Why it matters**: AI-generated and draft docs often fill only 40–60 of an available 120 columns, then wrap, wasting vertical space. Opt-in and deliberately conservative (biased toward no false positives); semantic line breaks (one sentence/clause per line) are never flagged.
+
+**Example Violation**:
+```ruby
+# Bad: prose wraps at ~55 columns when 120 are available
+# Processes the incoming payload and returns a normalized
+# hash that downstream consumers can rely on for routing.
+def process(payload)
+end
+```
+
+**Configuration**: `Documentation/UnderfilledLines` (disabled by default, `MaxLength: 120`)
 
 **Related Validators**: `Documentation/LineLength`
 
