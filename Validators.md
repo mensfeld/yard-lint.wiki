@@ -1,6 +1,6 @@
 # Validators
 
-YARD-Lint includes 36 validators organized into four categories: Documentation, Tags, Warnings, and Semantic validators.
+YARD-Lint includes 37 validators organized into four categories: Documentation, Tags, Warnings, and Semantic validators.
 
 ## Table of Contents
 
@@ -29,6 +29,7 @@ YARD-Lint includes 36 validators organized into four categories: Documentation, 
 | `Documentation/LineLength` | Detects documentation comment lines exceeding a configured maximum length | Disabled (opt-in) | `Enabled`, `Severity`, `Exclude`, `MaxLength` |
 | `Documentation/UnderfilledLines` | Detects documentation prose that wraps before using the available line width (the inverse of `LineLength`) | Disabled (opt-in) | `Enabled`, `Severity`, `Exclude`, `MaxLength`, `MinTrailingSpace`, `MinParagraphLines`, `SentenceEndChars`, `SkipNonAscii` |
 | `Documentation/TextSubstitution` | Detects forbidden characters or strings in documentation and suggests replacements | Disabled (opt-in) | `Enabled`, `Severity`, `Exclude`, `Substitutions` |
+| `Documentation/DuplicateNamespaceComment` | Detects namespaces (modules and classes) documented in more than one file (YARD keeps only one docstring and silently discards the rest) | Enabled (warning) | `Enabled`, `Severity`, `Exclude` |
 | **Tags Validators** |
 | `Tags/MissingYield` | Detects methods that call `yield` without a `@yield`, `@yieldparam`, or `@yieldreturn` tag | Disabled (opt-in) | `Enabled`, `Severity`, `Exclude` |
 | `Tags/Order` | Enforces consistent ordering of YARD tags | Enabled (convention) | `Enabled`, `Severity`, `Exclude`, `EnforcedOrder` |
@@ -453,6 +454,47 @@ end
 - Multiple violations on the same line are reported independently (one per matching rule).
 - Content inside fenced code blocks (` ``` `) is never flagged.
 - Setting `Enabled: true` with no `Substitutions` key uses the built-in em-dash and en-dash defaults.
+
+### Documentation/DuplicateNamespaceComment
+
+**Description**: Detects namespaces (modules and classes) that carry a YARD documentation comment in more than one file. When a namespace is reopened across files and documented in several of them, YARD merges the reopenings into a single object and keeps only one docstring — the last documented reopening wins, silently, with no warning — so competing descriptions are lost. This is a common accident for shared namespaces (e.g. `Users` or `Users::Operations`) spread across many files; a leaf object such as `Users::Operations::Create` defined in a single file is never affected. Because YARD does not record which reopening carried a comment, the validator re-reads each definition site to detect the documented ones (ignoring blank-line-detached comments and directive/magic comments such as `frozen_string_literal`, `rubocop:`, and `:nodoc:`), and reports one offense per namespace documented in two or more files — noting when the docstrings differ, meaning content is actually lost. Enabled by default.
+
+**Default**: Enabled (warning)
+
+**Configuration Options**:
+```yaml
+Documentation/DuplicateNamespaceComment:
+  Enabled: true
+  Severity: warning
+```
+
+**Example Violation**:
+```ruby
+# a.rb
+# Handles user operations
+module Users
+  class Create; end
+end
+
+# b.rb
+# Bad: the Users namespace is documented again here; YARD keeps only one
+#      docstring and silently discards the other
+# User-related helpers
+module Users
+  class Update; end
+end
+
+# Good: document the namespace in exactly one file, and reopen it bare elsewhere
+# b.rb
+module Users
+  class Update; end
+end
+```
+
+**Notes**:
+- Only modules and classes are checked; methods and constants are ignored.
+- A comment separated from the definition by a blank line, or one consisting solely of directives/magic comments, does not count as documentation.
+- The message lists every documented location and flags when the discarded docstrings differ from the one YARD keeps.
 
 ## Tags Validators
 
