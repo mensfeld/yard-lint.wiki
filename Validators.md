@@ -46,6 +46,7 @@ YARD-Lint includes 37 validators organized into four categories: Documentation, 
 | `Tags/RedundantParamDescription` | Detects meaningless parameter descriptions that add no value beyond the parameter name | Enabled (convention) | `Enabled`, `Severity`, `Exclude`, `CheckedTags`, `Articles`, `MaxRedundantWords`, `GenericTerms`, `LowValueConnectors`, `LowValueVerbs`, `EnabledPatterns` |
 | `Tags/InformalNotation` | Detects informal notation patterns (`Note:`, `TODO:`, etc.) and suggests proper YARD tags | Enabled (warning) | `Enabled`, `Severity`, `Exclude`, `CaseSensitive`, `RequireStartOfLine`, `SkipIndentedCodeBlocks`, `Patterns` |
 | `Tags/TagGroupSeparator` | Enforces blank line separators between different YARD tag groups (e.g., between `@param` and `@return` tags) | Disabled (opt-in) | `Enabled`, `Severity`, `Exclude`, `TagGroups`, `RequireAfterDescription` |
+| `Tags/TagSeparator` | Enforces a blank line between *every* pair of consecutive YARD tags, including same-type tags such as sibling `@param` tags (a stricter sibling of `Tags/TagGroupSeparator`) | Disabled (opt-in) | `Enabled`, `Severity`, `Exclude`, `Exempt`, `RequireAfterDescription` |
 | `Tags/ForbiddenTags` | Detects forbidden tag and type combinations (e.g., `@return [void]`, `@param [Object]`) | Disabled (opt-in) | `Enabled`, `Severity`, `Exclude`, `ForbiddenPatterns` |
 | **Warnings Validators** |
 | `Warnings/SyntaxError` | Detects Ruby files YARD cannot parse (syntax errors) — reported as an offense instead of being silently skipped | Enabled (error) | `Enabled`, `Severity`, `Exclude` |
@@ -834,6 +835,67 @@ Tags/InformalNotation:
 # @param name [String] the name
 # @return [User] the user
 ```
+
+### Tags/TagSeparator
+
+**Description**: Enforces a blank line between *every* pair of consecutive YARD tags. This is a stricter sibling of `Tags/TagGroupSeparator`: where `TagGroupSeparator` only separates different tag *groups* (and therefore can never separate two tags of the same type, such as sibling `@param` tags), `TagSeparator` requires a blank line between all consecutive tags.
+
+**Default**: Disabled (opt-in, convention)
+
+**Configuration Options**:
+```yaml
+Tags/TagSeparator:
+  Enabled: true
+  Severity: convention
+  # Tags that may immediately follow the previous tag without a blank line.
+  # Useful for @option tags, which document keys of a preceding @param hash
+  # and read best when clustered directly beneath it.
+  Exempt: []
+  # Also require a blank line between the description and the first tag.
+  RequireAfterDescription: false
+```
+
+**Example**:
+```ruby
+# Bad: no blank line between consecutive tags
+# @param organization_id [String] the organization ID
+# @param id [String] the pet ID
+# @return [Pet] the pet object
+def call(organization_id, id)
+end
+
+# Good: a blank line separates every tag
+# @param organization_id [String] the organization ID
+#
+# @param id [String] the pet ID
+#
+# @return [Pet] the pet object
+def call(organization_id, id)
+end
+```
+
+**Exempt option** — allow `@option` tags to cluster directly under their `@param`:
+```yaml
+Tags/TagSeparator:
+  Enabled: true
+  Exempt:
+    - option
+```
+```ruby
+# Valid with the configuration above:
+# @param opts [Hash] the options
+# @option opts [String] :name the name
+# @option opts [Integer] :age the age
+#
+# @return [void]
+def configure(opts)
+end
+```
+
+**Notes**:
+- All visibility levels (public, protected, private) are checked.
+- The free-form description may sit directly above the first tag unless `RequireAfterDescription: true` is set. `Exempt` never applies to the description → first-tag transition.
+- Indented `@`-leading lines inside an `@example` body (e.g. an instance variable like `@result`) are treated as tag content, not as new tags.
 
 ### Tags/ForbiddenTags
 

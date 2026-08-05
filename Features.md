@@ -1,6 +1,6 @@
 # Features
 
-YARD-Lint provides comprehensive validation for YARD documentation, backed by [36 validators](Validators), organized into the categories below.
+YARD-Lint provides comprehensive validation for YARD documentation, backed by [38 validators](Validators), organized into the categories below.
 
 ## Table of Contents
 
@@ -623,7 +623,36 @@ Tags/TagGroupSeparator:
   Enabled: true
 ```
 
-**Related Validators**: `Tags/TagGroupSeparator`
+**Related Validators**: `Tags/TagGroupSeparator`, `Tags/TagSeparator`
+
+### Tag Separation (Every Tag)
+
+**What it does**: A stricter sibling of Tag Group Separation — enforces a blank line between *every* pair of consecutive tags, including same-type tags such as sibling `@param` tags.
+
+**Why it matters**: Some teams prefer maximum spacing so every tag stands on its own, rather than only separating tag groups.
+
+**Example**:
+```ruby
+# Without separator (default):
+# @param name [String] the name
+# @param email [String] the email
+
+# With separator (opt-in):
+# @param name [String] the name
+#
+# @param email [String] the email
+```
+
+**Configuration**:
+```yaml
+Tags/TagSeparator:
+  Enabled: true
+  # Exempt lets @option tags cluster directly under their @param:
+  Exempt:
+    - option
+```
+
+**Related Validators**: `Tags/TagSeparator`, `Tags/TagGroupSeparator`
 
 ### Markdown Syntax Errors
 
