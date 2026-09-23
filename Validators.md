@@ -2,6 +2,8 @@
 
 YARD-Lint includes 37 validators organized into four categories: Documentation, Tags, Warnings, and Semantic validators.
 
+> **Tip:** Run `yard-lint --explain Category/Name` (e.g. `yard-lint --explain Tags/TypeSyntax`) to print any validator's description, default severity, configuration keys, and Bad/Good examples right in your terminal. See [Explaining a Validator](Advanced-Usage#explaining-a-validator).
+
 ## Table of Contents
 
 - [Validator Reference Table](#validator-reference-table)

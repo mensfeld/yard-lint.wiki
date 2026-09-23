@@ -7,6 +7,7 @@ Advanced features and CLI options for power users.
 - [Validating Code Example Style](#validating-code-example-style)
 - [Documentation Coverage Statistics](#documentation-coverage-statistics)
 - [Running Specific Validators](#running-specific-validators)
+- [Explaining a Validator](#explaining-a-validator)
 - [CLI Options Reference](#cli-options-reference)
 - [JSON Output Format](#json-output-format)
 - [Quickfix Output Format](#quickfix-format)
@@ -325,6 +326,68 @@ yard-lint lib/ --only Tags/TypeSyntax --format json
 yard-lint lib/ --only Documentation/UndocumentedObjects --stats
 ```
 
+## Explaining a Validator
+
+Not sure what a validator checks, or how to turn it off? Ask yard-lint directly with `--explain VALIDATOR` instead of opening the wiki. It prints the validator's default state, its configuration keys, a description, and Bad/Good examples - all sourced from the validator's own YARD documentation, so it never drifts from the code.
+
+### Basic Usage
+
+```bash
+yard-lint --explain Tags/TypeSyntax
+```
+
+Output:
+
+```
+Tags/TypeSyntax
+  Enabled by default: true
+  Default severity:   warning
+  Configuration keys: ValidatedTags
+
+TypeSyntax validator
+
+Validates YARD type syntax using YARD's TypesExplainer::Parser. This
+validator ensures that type annotations can be properly parsed by YARD
+and follow YARD's type specification format. This validator is enabled by default.
+
+## Configuration
+
+To disable this validator:
+
+    Tags/TypeSyntax:
+      Enabled: false
+
+Examples:
+  Bad - Invalid type syntax that YARD cannot parse
+    # @param data [{String, Integer}] invalid hash syntax
+    # @return [String]] extra closing bracket
+    def process(data)
+    end
+
+  Good - Valid parseable YARD type syntax
+    # @param data [Hash{String => Integer}] valid hash syntax
+    # @return [String] correct bracket usage
+    def process(data)
+    end
+```
+
+`--explain` needs no config file or path - it exits immediately after printing. It takes a single validator name (the same `Category/Name` form used by `--only`).
+
+### Discovering Validator Names
+
+An unknown name produces "did you mean" suggestions and the full list of available validators - the same behaviour as `--only` - so the workflow is: list &rarr; explain &rarr; configure.
+
+```bash
+# Typo or unknown name lists every validator and suggests the closest match
+yard-lint --explain Tags/TypeSyntx
+# Error: Unknown validator(s):
+#   Tags/TypeSyntx (did you mean: Tags/TypeSyntax?)
+# ...
+# Run `yard-lint --explain VALIDATOR` to see what a validator checks.
+```
+
+See the full catalog of validators on the [Validators](Validators) page.
+
 ## CLI Options Reference
 
 Complete reference of all command-line options.
@@ -415,11 +478,15 @@ yard-lint lib/ --changed
 | Option | Description |
 |--------|-------------|
 | `--only VALIDATORS` | Run only specified validators (comma-separated) |
+| `--explain VALIDATOR` | Explain what a validator checks and how to configure it, then exit |
 
-Example:
+Examples:
 ```bash
 yard-lint lib/ --only Tags/Order,Tags/TypeSyntax
+yard-lint --explain Tags/TypeSyntax
 ```
+
+See [Explaining a Validator](#explaining-a-validator) for sample output.
 
 ### Configuration Generation Options
 
