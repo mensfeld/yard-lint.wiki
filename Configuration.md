@@ -401,7 +401,7 @@ Each validator may have additional options. See [Validators](Validators) for det
 
 ### Category-Level Configuration
 
-You can enable or disable an entire category (department) of validators with a single key. A category key is the prefix before the `/` in a validator name — `Documentation`, `Tags`, `Warnings`, or `Semantic`:
+You can set `Enabled` or `Severity` for an entire category (department) of validators with a single key. A category key is the prefix before the `/` in a validator name — `Documentation`, `Tags`, `Warnings`, or `Semantic`:
 
 ```yaml
 # Turn off every Documentation/* validator at once
@@ -409,7 +409,7 @@ Documentation:
   Enabled: false
 ```
 
-An explicit per-validator `Enabled` setting always takes precedence over the category-level one, so you can disable a whole category and re-enable a single member:
+An explicit per-validator setting always takes precedence over the category-level one, so you can disable a whole category and re-enable a single member:
 
 ```yaml
 Tags:
@@ -418,6 +418,27 @@ Tags:
 Tags/InvalidTypes:
   Enabled: true       # ...except this one
 ```
+
+#### Category-Level Severity
+
+The same cascade applies to `Severity`: a category-level `Severity` sets the severity for every validator in that department. The resolution order (highest priority first) is:
+
+1. an explicit per-validator `Severity`
+2. a category-level `Severity`
+3. the validator's built-in default `Severity`
+4. the global `warning` default
+
+```yaml
+# Make every Tags/* offense an error...
+Tags:
+  Severity: error
+
+# ...except Tags/Order, which stays a convention
+Tags/Order:
+  Severity: convention
+```
+
+Valid severities are `error`, `warning`, `convention`, and `never`; an invalid category `Severity` is rejected with the same error as a per-validator one. Combine this with the global [`FailOnSeverity`](#global-settings) to control which departments can fail the build. Note that `Severity: never` on a category suppresses all of its offenses from the report and the failure decision.
 
 ## Per-Validator Exclusions
 
