@@ -30,6 +30,7 @@ Welcome to the YARD-Lint documentation wiki! YARD-Lint is a comprehensive linter
 - **Adopt on existing project** → [Incremental Adoption](Incremental-Adoption)
 - **Only lint changed files** → [Diff Mode](Diff-Mode)
 - **Add to CI/CD pipeline** → [CI/CD Integration](CI-CD-Integration)
+- **Surface offenses in GitHub code scanning** → [SARIF output](Advanced-Usage#sarif-output-format)
 - **Understand a specific validator** → [Validators](Validators) or run `yard-lint --explain VALIDATOR` ([docs](Advanced-Usage#explaining-a-validator))
 - **Fix a configuration error** → [Troubleshooting](Troubleshooting)
 - **Check documentation coverage** → [Advanced Usage](Advanced-Usage#documentation-coverage-statistics)

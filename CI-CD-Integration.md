@@ -201,6 +201,42 @@ jobs:
             })
 ```
 
+### GitHub Code Scanning (SARIF)
+
+Emit [SARIF](Advanced-Usage#sarif-output-format) and upload it so offenses appear as inline PR annotations and under **Security → Code scanning**, with alerts tracked across commits:
+
+```yaml
+# .github/workflows/yard-lint.yml
+name: YARD-Lint
+on: [push, pull_request]
+
+permissions:
+  contents: read
+  security-events: write   # required to upload SARIF
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+
+      - name: Run YARD-Lint (SARIF)
+        run: bundle exec yard-lint lib/ --format sarif > yard-lint.sarif
+        continue-on-error: true   # still upload when offenses are found
+
+      - name: Upload SARIF
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: yard-lint.sarif
+```
+
+Run yard-lint from the repository root so the SARIF paths resolve onto your files.
+
 ## GitLab CI
 
 ### Basic Configuration

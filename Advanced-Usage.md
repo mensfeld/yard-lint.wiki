@@ -10,6 +10,7 @@ Advanced features and CLI options for power users.
 - [Explaining a Validator](#explaining-a-validator)
 - [CLI Options Reference](#cli-options-reference)
 - [JSON Output Format](#json-output-format)
+- [SARIF Output Format](#sarif-output-format)
 - [Quickfix Output Format](#quickfix-format)
 - [Output Formatting](#output-formatting)
 - [Exit Codes](#exit-codes)
@@ -417,7 +418,7 @@ yard-lint lib/ --config config/yard-lint.yml
 
 | Option | Description |
 |--------|-------------|
-| `-f`, `--format FORMAT` | Output format: `text`, `json`, or `quickfix` (default: `text`) |
+| `-f`, `--format FORMAT` | Output format: `text`, `json`, `quickfix`, or `sarif` (default: `text`) |
 | `-q`, `--quiet` | Quiet mode (only show summary) |
 | `--stats` | Show documentation coverage statistics |
 | `--[no-]progress` | Show progress indicator (default: auto-detect TTY) |
@@ -426,6 +427,7 @@ Examples:
 ```bash
 yard-lint lib/ --format json
 yard-lint lib/ --format quickfix
+yard-lint lib/ --format sarif
 yard-lint lib/ --quiet
 yard-lint lib/ --stats
 yard-lint lib/ --no-progress  # Disable progress bar
@@ -593,6 +595,40 @@ yard-lint lib/ --format json | jq '.offense_count' >> offense-history.txt
 # Convert to different format
 yard-lint lib/ --format json | python convert-to-sonarqube.py
 ```
+
+## SARIF Output Format
+
+`--format sarif` emits [SARIF 2.1.0](https://sarifweb.azurewebsites.net/), the JSON format GitHub code scanning and most result aggregators ingest. Uploading it makes yard-lint offenses appear as annotations in the pull request "Files changed" view and in the repository Security tab, instead of being buried in CI logs.
+
+```bash
+yard-lint --format sarif lib/ > yard-lint.sarif
+```
+
+### What the SARIF contains
+
+- **Rules** (`runs[].tool.driver.rules`): one entry per validator that produced an offense, with its `id` (e.g. `Documentation/UndocumentedObjects`), a `helpUri` to the [Validators](Validators) page, its default level, and short/full descriptions taken from the validator's own YARD documentation.
+- **Results** (`runs[].results`): one per offense, with the message, a repository-relative artifact path, and the line.
+- **Severity mapping**: `error` → error, `warning` → warning, `convention` → note. (`never`-severity, report-only offenses map to SARIF `none`.)
+- **Stable fingerprints**: each result carries a line-independent `partialFingerprints` value, so GitHub tracks the same offense across commits instead of closing and reopening the alert when unrelated lines shift above it.
+
+Artifact paths are emitted repository-relative, so run yard-lint from the repository root for GitHub to map offenses onto your files.
+
+### GitHub Actions
+
+Generate the file and upload it with `github/codeql-action/upload-sarif`:
+
+```yaml
+- name: Run yard-lint
+  run: bundle exec yard-lint --format sarif lib/ > yard-lint.sarif
+  continue-on-error: true   # let the upload run even when offenses are found
+
+- name: Upload SARIF
+  uses: github/codeql-action/upload-sarif@v3
+  with:
+    sarif_file: yard-lint.sarif
+```
+
+Offenses then show up under the repository's **Security → Code scanning** alerts and inline on pull requests.
 
 ## Output Formatting
 
