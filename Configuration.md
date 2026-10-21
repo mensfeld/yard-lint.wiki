@@ -263,6 +263,7 @@ YARD-Lint automatically validates your configuration file **before** processing 
 - **Validator names exist**: Prevents typos like `UndocumentedMethod` instead of `Documentation/UndocumentedObjects`
 - **Severity levels are valid**: Must be `error`, `warning`, `convention`, or `never`
 - **Boolean values**: `Enabled` must be `true` or `false` (not `yes`/`no`)
+- **Category exclusions**: A category's `Exclude` must be an array
 - **Global settings**: Validates `AllValidators` section options
 - **Validator-specific options**: Checks that configuration keys match validator's supported options
 - **Numeric ranges**: Settings like `MinCoverage` must be 0-100
@@ -401,7 +402,7 @@ Each validator may have additional options. See [Validators](Validators) for det
 
 ### Category-Level Configuration
 
-You can set `Enabled` or `Severity` for an entire category (department) of validators with a single key. A category key is the prefix before the `/` in a validator name — `Documentation`, `Tags`, `Warnings`, or `Semantic`:
+You can set `Enabled`, `Severity` or `Exclude` for an entire category (department) of validators with a single key. A category key is the prefix before the `/` in a validator name — `Documentation`, `Tags`, `Warnings`, or `Semantic`:
 
 ```yaml
 # Turn off every Documentation/* validator at once
@@ -439,6 +440,24 @@ Tags/Order:
 ```
 
 Valid severities are `error`, `warning`, `convention`, and `never`; an invalid category `Severity` is rejected with the same error as a per-validator one. Combine this with the global [`FailOnSeverity`](#global-settings) to control which departments can fail the build. Note that `Severity: never` on a category suppresses all of its offenses from the report and the failure decision.
+
+#### Category-Level Exclude
+
+A category-level `Exclude` skips the matching files for every validator in that department. It is combined with each validator's own `Exclude` (it is not replaced by it), so a validator that sets its own `Exclude` still skips its category's files:
+
+```yaml
+# Skip generated code for every Documentation/* validator...
+Documentation:
+  Exclude:
+    - 'lib/generated/**/*'
+
+# ...and skip legacy code for this validator only
+Documentation/UndocumentedObjects:
+  Exclude:
+    - 'lib/legacy/**/*'
+```
+
+Here `Documentation/UndocumentedObjects` skips both `lib/generated/` and `lib/legacy/`, while the other `Documentation/*` validators skip only `lib/generated/`. A category `Exclude` must be an array; any other value is rejected by [configuration validation](#configuration-validation).
 
 ## Per-Validator Exclusions
 
@@ -483,8 +502,9 @@ Tags/ApiTags:
 ### How It Works
 
 1. **Global exclusions** (in `AllValidators/Exclude`) apply to ALL validators
-2. **Per-validator exclusions** (in each validator's `Exclude`) apply ONLY to that validator
-3. Both types of exclusions work together - a file must pass both filters to be checked
+2. **Category exclusions** (in a category's `Exclude`, e.g. `Documentation`) apply to every validator in that category - see [Category-Level Exclude](#category-level-exclude)
+3. **Per-validator exclusions** (in each validator's `Exclude`) apply ONLY to that validator
+4. All types of exclusions work together - a file must pass every filter to be checked
 
 ### Supported Glob Patterns
 

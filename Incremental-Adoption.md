@@ -93,7 +93,7 @@ Documentation/UndocumentedObjects:
 
 **Preserved when `.yard-lint.yml` already exists**: `--auto-gen-config` edits the file **textually** — your existing comments, formatting, and key order are kept, and only the `inherit_from` entry is added (or the todo file is inserted into an existing `inherit_from` list). It no longer round-trips the config through YAML and strips your comments.
 
-**Accurate baseline**: only offenses that are not already silenced by a per-validator `Exclude` pattern are written into `.yard-lint-todo.yml`, and offenses without a location are dropped — so the generated baseline matches what a normal run reports (you won't keep seeing files you just baselined). Files at the project root are excluded with a working `**/*` pattern.
+**Accurate baseline**: only offenses that are not already silenced by a category-level or per-validator `Exclude` pattern are written into `.yard-lint-todo.yml`, and offenses without a location are dropped — so the generated baseline matches what a normal run reports (you won't keep seeing files you just baselined). Files at the project root are excluded with a working `**/*` pattern.
 
 ## Incremental Workflow
 
