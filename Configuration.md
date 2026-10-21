@@ -262,7 +262,7 @@ YARD-Lint automatically validates your configuration file **before** processing 
 
 - **Validator names exist**: Prevents typos like `UndocumentedMethod` instead of `Documentation/UndocumentedObjects`
 - **Severity levels are valid**: Must be `error`, `warning`, `convention`, or `never`
-- **Boolean values**: `Enabled` must be `true` or `false` (not `yes`/`no`)
+- **Boolean values**: `Enabled` must be `true` or `false` (not a string such as `"yes"` or a number such as `1`)
 - **Category exclusions**: A category's `Exclude` must be an array
 - **Global settings**: Validates `AllValidators` section options
 - **Validator-specific options**: Checks that configuration keys match validator's supported options
@@ -303,7 +303,7 @@ Error: Invalid configuration detected:
 ```bash
 $ cat .yard-lint.yml
 Documentation/UndocumentedObjects:
-  Enabled: yes  # Should be true/false
+  Enabled: "yes"  # Should be true/false
 
 $ yard-lint lib/
 Error: Invalid configuration detected:
@@ -343,7 +343,7 @@ Configure behavior for all validators using the `AllValidators` section:
 | Option | Description | Default | Type |
 |--------|-------------|---------|------|
 | `YardOptions` | YARD command-line options applied to all validators (e.g., `--private`, `--protected`). Can be overridden per-validator. | `[]` | Array of strings |
-| `Exclude` | File patterns to exclude from all validators. Per-validator exclusions are additive. | `['\.git', 'vendor/**/*', 'node_modules/**/*', 'spec/**/*', 'test/**/*']` | Array of glob patterns |
+| `Exclude` | File patterns to exclude from all validators. Setting it replaces the default patterns; it does not add to them. Per-validator exclusions are additive. Patterns are relative to the config file's directory (see [Pattern Base Directory](#pattern-base-directory)). | `['\.git', 'vendor/**/*', 'node_modules/**/*', 'spec/**/*', 'test/**/*', 'features/**/*', 'tmp/**/*', 'log/**/*', 'coverage/**/*', '.bundle/**/*', 'db/schema.rb', 'db/migrate/**/*', 'public/assets/**/*', 'public/packs/**/*', 'public/system/**/*', 'pkg/**/*', 'doc/**/*', '.yardoc/**/*', 'config/initializers/**/*', 'config/environments/**/*']` | Array of glob patterns |
 | `FailOnSeverity` | Exit with error code for this severity level and above | `warning` | `error`, `warning`, `convention`, or `never` |
 | `MinCoverage` | Minimum documentation coverage percentage required | `0.0` | Float (0-100) |
 | `DiffMode/DefaultBaseRef` | Default base ref for `--diff` (used before auto-detecting main/master; also lets `--diff` work on repos that have neither) | `nil` | String or nil |
@@ -439,7 +439,7 @@ Tags/Order:
   Severity: convention
 ```
 
-Valid severities are `error`, `warning`, `convention`, and `never`; an invalid category `Severity` is rejected with the same error as a per-validator one. Combine this with the global [`FailOnSeverity`](#global-settings) to control which departments can fail the build. Note that `Severity: never` on a category suppresses all of its offenses from the report and the failure decision.
+Valid severities are `error`, `warning`, `convention`, and `never`; an invalid category `Severity` is rejected with the same error as a per-validator one. Combine this with the global [`FailOnSeverity`](#global-settings) to control which departments can fail the build. Note that `Severity: never` on a category makes its offenses report-only: they are still listed (as `[C]`), but they never fail the build.
 
 #### Category-Level Exclude
 
@@ -457,7 +457,7 @@ Documentation/UndocumentedObjects:
     - 'lib/legacy/**/*'
 ```
 
-Here `Documentation/UndocumentedObjects` skips both `lib/generated/` and `lib/legacy/`, while the other `Documentation/*` validators skip only `lib/generated/`. A category `Exclude` must be an array; any other value is rejected by [configuration validation](#configuration-validation).
+Here `Documentation/UndocumentedObjects` skips both `lib/generated/` and `lib/legacy/`, while the other `Documentation/*` validators skip only `lib/generated/`. A category `Exclude` must be an array; any other value is rejected by [configuration validation](#configuration-validation). Its patterns use the same base as every other `Exclude` (see [Pattern Base Directory](#pattern-base-directory)).
 
 ## Per-Validator Exclusions
 
@@ -512,6 +512,10 @@ Tags/ApiTags:
 - `*.rb` - Simple wildcard
 - `lib/foo/*.rb` - Directory with wildcard
 - `**/test_*.rb` - Recursive with prefix match
+
+### Pattern Base Directory
+
+`Exclude` patterns at every level (global, category, per-validator and `.yard-lint-todo.yml`) are relative to the directory of the loaded config file (`.yard-lint.yml` or the file given with `--config`; the current directory without one), whatever PATH or directory you run yard-lint from. So `yard-lint lib/` and `cd lib && yard-lint .` skip the same files. A file outside that directory is matched as `../...` (with `--config config/yard-lint.yml`, write `../lib/generated/**/*`); absolute patterns also work.
 
 ## Per-Validator YARD Options
 

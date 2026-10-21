@@ -72,6 +72,8 @@ Tags/Order:
     - 'lib/**/*'  # Most files need tag reordering
 ```
 
+`--auto-gen-config` writes `.yard-lint-todo.yml` next to the loaded config file (`.yard-lint.yml` or the file given with `--config`; the current directory without one), and `--check-todo` reads it from there. Its entries are relative to that directory, like every other `Exclude` pattern (see [Pattern Base Directory](Configuration#pattern-base-directory)), so the baseline works from any directory you run yard-lint in.
+
 ### .yard-lint.yml
 
 Your main configuration file, updated to inherit from the todo file:

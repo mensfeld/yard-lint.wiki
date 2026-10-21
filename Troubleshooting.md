@@ -148,18 +148,20 @@ Documentation/UndocumentedObjects:
 
 **Error Example**:
 ```
-Error: Invalid Enabled value: 'yes'
-  Must be true or false
+Configuration Error:
+Invalid configuration detected:
+  Invalid Enabled value for Documentation/UndocumentedObjects: 'yes'
+    Must be true or false
 ```
 
-**Cause**: YAML requires boolean values, not strings.
+**Cause**: `Enabled` must be `true` or `false`, not a string such as `"yes"` or a number such as `1`.
 
 **Solutions**:
 
 ```yaml
 # Wrong:
 Documentation/UndocumentedObjects:
-  Enabled: yes   # ✗
+  Enabled: "yes"  # ✗
   Enabled: "true" # ✗
 
 # Right:
