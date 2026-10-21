@@ -500,6 +500,7 @@ See [Explaining a Validator](#explaining-a-validator) for sample output.
 | `--force` | Force overwrite when using `--init` |
 | `--auto-gen-config` | Generate `.yard-lint-todo.yml` to silence existing violations |
 | `--regenerate-todo` | Regenerate `.yard-lint-todo.yml` (overwrites existing) |
+| `--check-todo` | Report `.yard-lint-todo.yml` entries that no longer match any offense (exits 1 when there are any) |
 | `--exclude-limit N` | Min files before grouping into pattern (default: 15, use with `--auto-gen-config`) |
 
 Examples:
@@ -510,8 +511,11 @@ yard-lint --init --force
 yard-lint --update
 yard-lint --auto-gen-config
 yard-lint --regenerate-todo
+yard-lint --check-todo lib/
 yard-lint --auto-gen-config --exclude-limit 10
 ```
+
+See [Checking for Unused Entries](Incremental-Adoption#checking-for-unused-entries) for how `--check-todo` uses PATH and `--only`.
 
 ### Information Options
 
@@ -731,7 +735,7 @@ YARD-Lint uses exit codes to indicate success or failure.
 | Exit Code | Meaning |
 |-----------|---------|
 | `0` | Success (no offenses above threshold) |
-| `1` | Failure (offenses found or coverage below minimum) |
+| `1` | Failure (offenses found, coverage below minimum, or unused `.yard-lint-todo.yml` entries with `--check-todo`) |
 
 **Note on unparseable files**: a Ruby file YARD cannot parse is reported by `Warnings/SyntaxError` (severity `error`), so it counts toward the exit code under every `FailOnSeverity` except `never`. A run no longer exits `0` over code that does not even parse. When a minimum coverage is required but coverage cannot be determined (e.g. the `yard` stats subprocess failed), the run also fails safe rather than reporting a misleading 100%.
 

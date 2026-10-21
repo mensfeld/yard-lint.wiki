@@ -8,6 +8,7 @@ For existing projects with many violations, use `--auto-gen-config` to generate 
 - [How It Works](#how-it-works)
 - [Generated Files](#generated-files)
 - [Incremental Workflow](#incremental-workflow)
+- [Checking for Unused Entries](#checking-for-unused-entries)
 - [Regenerating Todo File](#regenerating-todo-file)
 - [Configuration Options](#configuration-options)
 - [Use Cases](#use-cases)
@@ -155,6 +156,47 @@ For large modules, fix one file at a time:
 # Remove single files from exclusions
 # Fix violations in that file
 # Commit and move to next file
+```
+
+## Checking for Unused Entries
+
+When you fix violations but do not edit `.yard-lint-todo.yml`, the file keeps entries that no longer match any offense. Use `--check-todo` to find them:
+
+```bash
+yard-lint --check-todo lib/
+```
+
+`--check-todo` re-lints without the `.yard-lint-todo.yml` exclusions and lists each `Exclude` entry that no longer matches any offense. It does not change the todo file.
+
+```
+Found 2 unused entries in .yard-lint-todo.yml:
+  Documentation/UndocumentedObjects:
+    - 'lib/legacy/user.rb'
+  Tags/InvalidTypes:
+    - 'lib/services/old_service.rb'
+
+Remove these entries, or run yard-lint --regenerate-todo to rebuild the file.
+```
+
+**Exit code**: `1` when there are unused entries, `0` when there are none (`No unused entries found in .yard-lint-todo.yml`). Without a todo file it prints `Error: .yard-lint-todo.yml not found. Use --auto-gen-config to generate it.` and exits `1`.
+
+**PATH**: use the PATH of your normal run. A PATH only limits which entries are reported: those that cover a file under the PATH, or no linted file at all (for example, a deleted file). An entry counts as used when it matches an offense of a whole-project run or of a run on the PATH only.
+
+**`--only`**: combine with `--only` to check only some validators' entries. Entries of the other validators are not reported:
+
+```bash
+yard-lint --check-todo --only Documentation/UndocumentedObjects lib/
+```
+
+### Keeping the Baseline Shrinking
+
+Add the check to CI next to your normal run, so the todo file only shrinks:
+
+```bash
+# In CI
+yard-lint lib/
+yard-lint --check-todo lib/
+# ✗ Fails when a fixed file is still listed in .yard-lint-todo.yml
 ```
 
 ## Regenerating Todo File
