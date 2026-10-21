@@ -1,6 +1,6 @@
 # Validators
 
-YARD-Lint includes 39 validators organized into four categories: Documentation, Tags, Warnings, and Semantic validators.
+YARD-Lint includes 40 validators organized into four categories: Documentation, Tags, Warnings, and Semantic validators.
 
 > **Tip:** Run `yard-lint --explain Category/Name` (e.g. `yard-lint --explain Tags/TypeSyntax`) to print any validator's description, default severity, configuration keys, and Bad/Good examples right in your terminal. See [Explaining a Validator](Advanced-Usage#explaining-a-validator).
 
@@ -51,6 +51,7 @@ YARD-Lint includes 39 validators organized into four categories: Documentation, 
 | `Tags/TagGroupSeparator` | Enforces blank line separators between different YARD tag groups (e.g., between `@param` and `@return` tags) | Disabled (opt-in) | `Enabled`, `Severity`, `Exclude`, `TagGroups`, `RequireAfterDescription` |
 | `Tags/TagSeparator` | Enforces a blank line between *every* pair of consecutive YARD tags, including same-type tags such as sibling `@param` tags (a stricter sibling of `Tags/TagGroupSeparator`) | Disabled (opt-in) | `Enabled`, `Severity`, `Exclude`, `Exempt`, `RequireAfterDescription` |
 | `Tags/ForbiddenTags` | Detects forbidden tag and type combinations (e.g., `@return [void]`, `@param [Object]`) | Disabled (opt-in) | `Enabled`, `Severity`, `Exclude`, `ForbiddenPatterns` |
+| `Tags/OverloadConsistency` | Checks the tags of each `@overload` against that overload's own signature (`@param` names, missing `@param` and `@return` tags) | Enabled (warning) | `Enabled`, `Severity`, `Exclude` |
 | **Warnings Validators** |
 | `Warnings/SyntaxError` | Detects Ruby files YARD cannot parse (syntax errors) — reported as an offense instead of being silently skipped | Enabled (error) | `Enabled`, `Severity`, `Exclude` |
 | `Warnings/UnknownTag` | Detects unknown YARD tags with "did you mean" suggestions | Enabled (error) | `Enabled`, `Severity`, `Exclude` |
@@ -991,6 +992,46 @@ end
 - All visibility levels (public, protected, private) are checked.
 - `yield` inside heredocs may produce false positives in rare edge cases.
 - Enable this validator when you want every block-accepting method in your public API to be self-documenting.
+
+### Tags/OverloadConsistency
+
+**Description**: Checks the tags of each `@overload` against that overload's own signature. YARD checks `@param` names only against the method's own signature, never the tags inside an `@overload`. This validator reports:
+- a `@param` that names no parameter of that overload
+- a parameter with no `@param`, when the overload documents at least one other parameter (splat and block parameters are not required)
+- an overload with no `@return`, when another overload of the method has one and the method docstring has none
+
+**Default**: Enabled (warning)
+
+**Configuration Options**:
+```yaml
+Tags/OverloadConsistency:
+  Enabled: true
+  Severity: warning
+```
+
+The strict template (`yard-lint --init --strict`) sets `Severity: error`.
+
+**Example Violation**:
+```ruby
+# Bad: reports Overload 'fetch(key)' documents @param 'name', which is not in its signature
+#   and Overload 'fetch(key)' has no @param for 'key'
+# @overload fetch(key)
+#   @param name [String] the key
+#   @return [Object]
+def fetch(*args); end
+
+# Good: each overload documents its own parameters
+# @overload fetch(key)
+#   @param key [String] the key
+#   @return [Object]
+def fetch(*args); end
+```
+
+**Notes**:
+- A `@param` on the method docstring counts for every overload.
+- An overload that documents no parameter is not checked for missing `@param` tags.
+- Overloads that forward arguments (`...`) or take anonymous `*`, `**` or `&` parameters are not checked for unknown names.
+- All visibility levels (public, protected, private) are checked.
 
 ## Warnings Validators
 

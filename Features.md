@@ -1,6 +1,6 @@
 # Features
 
-YARD-Lint provides comprehensive validation for YARD documentation, backed by [39 validators](Validators), organized into the categories below.
+YARD-Lint provides comprehensive validation for YARD documentation, backed by [40 validators](Validators), organized into the categories below.
 
 ## Table of Contents
 
