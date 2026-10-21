@@ -1,6 +1,6 @@
 # Validators
 
-YARD-Lint includes 37 validators organized into four categories: Documentation, Tags, Warnings, and Semantic validators.
+YARD-Lint includes 39 validators organized into four categories: Documentation, Tags, Warnings, and Semantic validators.
 
 > **Tip:** Run `yard-lint --explain Category/Name` (e.g. `yard-lint --explain Tags/TypeSyntax`) to print any validator's description, default severity, configuration keys, and Bad/Good examples right in your terminal. See [Explaining a Validator](Advanced-Usage#explaining-a-validator).
 
@@ -32,6 +32,7 @@ YARD-Lint includes 37 validators organized into four categories: Documentation, 
 | `Documentation/UnderfilledLines` | Detects documentation prose that wraps before using the available line width (the inverse of `LineLength`) | Disabled (opt-in) | `Enabled`, `Severity`, `Exclude`, `MaxLength`, `MinTrailingSpace`, `MinParagraphLines`, `SentenceEndChars`, `SkipNonAscii` |
 | `Documentation/TextSubstitution` | Detects forbidden characters or strings in documentation and suggests replacements | Disabled (opt-in) | `Enabled`, `Severity`, `Exclude`, `Substitutions` |
 | `Documentation/DuplicateNamespaceComment` | Detects namespaces (modules and classes) documented in more than one file (YARD keeps only one docstring and silently discards the rest) | Enabled (warning) | `Enabled`, `Severity`, `Exclude` |
+| `Documentation/ReferenceTypo` | Detects probable typos in method and constant references (`{Foo#bar}` links and `@see` targets) and suggests the closest name | Enabled (warning) | `Enabled`, `Severity`, `Exclude` |
 | **Tags Validators** |
 | `Tags/MissingYield` | Detects methods that call `yield` without a `@yield`, `@yieldparam`, or `@yieldreturn` tag | Disabled (opt-in) | `Enabled`, `Severity`, `Exclude` |
 | `Tags/Order` | Enforces consistent ordering of YARD tags | Enabled (convention) | `Enabled`, `Severity`, `Exclude`, `EnforcedOrder` |
@@ -498,6 +499,45 @@ end
 - Only modules and classes are checked; methods and constants are ignored.
 - A comment separated from the definition by a blank line, or one consisting solely of directives/magic comments, does not count as documentation.
 - The message lists every documented location and flags when the discarded docstrings differ from the one YARD keeps.
+
+### Documentation/ReferenceTypo
+
+**Description**: Detects probable typos in method and constant names referenced from documentation: `{Foo#bar}` links in docstring and tag text (including `@overload` docstrings), and `@see` targets. A reference is reported when it does not resolve in the YARD registry and a close match exists for its misspelled part: the method or constant name, or the namespace of a method reference. The offense names the reference and suggests the closest name (found with Ruby's `DidYouMean`). Enabled by default.
+
+**Default**: Enabled (warning)
+
+**Configuration Options**:
+```yaml
+Documentation/ReferenceTypo:
+  Enabled: true
+  Severity: warning
+```
+
+The strict template (`yard-lint --init --strict`) sets `Severity: error`.
+
+**Example Violation**:
+```ruby
+# Bad: reports Reference 'Parser#prase' does not resolve (did you mean 'Parser#parse'?)
+# Delegates to {Parser#prase}
+def call
+end
+
+# Good: link to an existing method
+# Delegates to {Parser#parse}
+def call
+end
+```
+
+**Checked reference forms**:
+- Methods: `{Foo::Bar#baz}`, `{Foo.baz}`, or a namespace-relative `{#baz}`
+- Constants: `{Foo}`, `{Foo::Bar}`, `{::Foo::BAR}` (a misspelled namespace in a method reference, such as `{App::Wroker#run}`, is reported too)
+
+**Notes** (to keep false positives low):
+- References into namespaces YARD does not know (stdlib, other gems) are skipped.
+- Methods that a loaded Ruby ancestor may define (e.g. `{#to_s}`) are skipped.
+- Names with no close match are not reported.
+- Code spans, fenced and indented code blocks, and `@example` tags are skipped.
+- A bare constant such as `{Kafka}` is only compared with constants of the enclosing namespaces, never with top-level ones, so a constant of a gem YARD did not parse is not reported as a typo of a similar project name.
 
 ## Tags Validators
 

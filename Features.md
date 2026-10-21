@@ -1,6 +1,6 @@
 # Features
 
-YARD-Lint provides comprehensive validation for YARD documentation, backed by [38 validators](Validators), organized into the categories below.
+YARD-Lint provides comprehensive validation for YARD documentation, backed by [39 validators](Validators), organized into the categories below.
 
 ## Table of Contents
 
@@ -749,6 +749,24 @@ Documentation/TextSubstitution:
 ```
 
 **Related Validators**: `Documentation/TextSubstitution`
+
+### Reference Typo Detection
+
+**What it does**: Detects probable typos in `{Foo#bar}` links and `@see` targets, and suggests the closest existing name. A reference is reported when it does not resolve and a close match exists for its misspelled part.
+
+**Why it matters**: A misspelled method or constant name in a link or `@see` target does not point to the object the author meant.
+
+**Example Violation**:
+```ruby
+# Bad: reports Reference 'Parser#prase' does not resolve (did you mean 'Parser#parse'?)
+# Delegates to {Parser#prase}
+def call
+end
+```
+
+**Configuration**: `Documentation/ReferenceTypo` (enabled by default, severity `warning`)
+
+**Related Validators**: `Documentation/ReferenceTypo`
 
 ### Yield Block Documentation
 
