@@ -172,7 +172,7 @@ end
 
 ### Documentation/UndocumentedBooleanMethods
 
-**Description**: Checks that question mark methods document their boolean return value.
+**Description**: Checks that documented question mark methods (`?` methods) have a `@return` tag written in their comment. YARD adds `@return [Boolean]` to every `?` method on its own, so this validator reads the tags written in the comment: a `@return` at the top level or inside an `@overload` counts. A `?` method with no documentation at all is reported by `Documentation/UndocumentedObjects`, not here. Offenses are reported together with `Documentation/UndocumentedObjects` and appear under that name, e.g. ``Documentation required for `User#active?` ``.
 
 **Default**: Enabled (warning)
 
@@ -187,7 +187,7 @@ Documentation/UndocumentedBooleanMethods:
 
 **Example Violation**:
 ```ruby
-# Bad: Missing @return tag for boolean method
+# Bad: Documented ? method without a @return tag
 # Checks if user is active
 def active?
   status == 'active'
@@ -197,6 +197,15 @@ end
 # Checks if user is active
 # @return [Boolean] true if user is active
 def active?
+  status == 'active'
+end
+
+# Good: Return type documented inside @overload
+# Checks if user is active
+# @overload active?(strict)
+#   @param strict [Boolean] whether to require a confirmed account
+#   @return [Boolean] true if user is active
+def active?(strict)
   status == 'active'
 end
 ```
