@@ -900,8 +900,10 @@ UndocumentedMethod:  # Missing category prefix
   Enabled: true
 
 # YARD-Lint output:
-# Error: Unknown validator: 'UndocumentedMethod'
-#   Did you mean: Documentation/UndocumentedObjects?
+# Configuration Error:
+# Invalid configuration detected:
+#   Unknown validator: 'UndocumentedMethod'
+#     See https://github.com/mensfeld/yard-lint/wiki/Validators for all available validators
 ```
 
 See [Configuration](Configuration#configuration-validation) for details.
