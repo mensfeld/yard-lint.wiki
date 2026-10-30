@@ -208,7 +208,9 @@ Semantic/AbstractMethods:
 
 YARD-Lint automatically searches for `.yard-lint.yml` in:
 1. Current directory
-2. Parent directories (up to the git root)
+2. Parent directories, up to the filesystem root (the search does not stop at the git root)
+
+The first file found is used.
 
 You can specify a different config file:
 
@@ -263,7 +265,7 @@ YARD-Lint automatically validates your configuration file **before** processing 
 - **Validator names exist**: Prevents typos like `UndocumentedMethod` instead of `Documentation/UndocumentedObjects`
 - **Severity levels are valid**: Must be `error`, `warning`, `convention`, or `never`
 - **Boolean values**: `Enabled` must be `true` or `false` (not a string such as `"yes"` or a number such as `1`)
-- **Category exclusions**: A category's `Exclude` must be an array
+- **Category settings**: A category accepts only `Enabled` (`true` or `false`), `Severity` and `Exclude` (an array); any other key is rejected
 - **Global settings**: Validates `AllValidators` section options
 - **Validator-specific options**: Checks that configuration keys match validator's supported options
 - **Numeric ranges**: Settings like `MinCoverage` must be 0-100
@@ -278,9 +280,9 @@ UndocumentedMethod:  # Missing category prefix
   Enabled: true
 
 $ yard-lint lib/
-Error: Invalid configuration detected:
+Configuration Error:
+Invalid configuration detected:
   Unknown validator: 'UndocumentedMethod'
-    Did you mean: Documentation/UndocumentedObjects?
     See https://github.com/mensfeld/yard-lint/wiki/Validators for all available validators
 ```
 
@@ -292,7 +294,8 @@ Documentation/UndocumentedObjects:
   Severity: erro  # Typo
 
 $ yard-lint lib/
-Error: Invalid configuration detected:
+Configuration Error:
+Invalid configuration detected:
   Invalid Severity for Documentation/UndocumentedObjects: 'erro'
     Valid values: error, warning, convention, never
     Did you mean: error?
@@ -306,7 +309,8 @@ Documentation/UndocumentedObjects:
   Enabled: "yes"  # Should be true/false
 
 $ yard-lint lib/
-Error: Invalid configuration detected:
+Configuration Error:
+Invalid configuration detected:
   Invalid Enabled value for Documentation/UndocumentedObjects: 'yes'
     Must be true or false
 ```
@@ -319,9 +323,25 @@ AllValidators:
   MinCoverage: 150  # Out of range
 
 $ yard-lint lib/
-Error: Invalid configuration detected:
-  Invalid MinCoverage: 150
-    Must be between 0 and 100
+Configuration Error:
+Invalid configuration detected:
+  Invalid MinCoverage: '150'
+    Must be a number between 0 and 100
+```
+
+#### Unknown Category Key
+
+```bash
+$ cat .yard-lint.yml
+Documentation:
+  Enabeld: false  # Typo
+
+$ yard-lint lib/
+Configuration Error:
+Invalid configuration detected:
+  Unknown configuration key for category Documentation: 'Enabeld'
+    Valid keys: Enabled, Exclude, Severity
+    Did you mean: Enabled?
 ```
 
 ### Smart Suggestions
@@ -330,6 +350,7 @@ Configuration validation uses the `did_you_mean` gem to provide intelligent sugg
 
 - Unknown validator names suggest similar validators
 - Misspelled severity levels suggest correct values
+- Misspelled category keys suggest correct keys
 - Invalid option names suggest correct option names
 
 This prevents silent failures and saves debugging time.
@@ -402,7 +423,7 @@ Each validator may have additional options. See [Validators](Validators) for det
 
 ### Category-Level Configuration
 
-You can set `Enabled`, `Severity` or `Exclude` for an entire category (department) of validators with a single key. A category key is the prefix before the `/` in a validator name — `Documentation`, `Tags`, `Warnings`, or `Semantic`:
+You can set `Enabled`, `Severity` or `Exclude` for an entire category (department) of validators with a single key. A category key is the prefix before the `/` in a validator name — `Documentation`, `Tags`, `Warnings`, or `Semantic`. `Enabled`, `Severity` and `Exclude` are the only settings a category accepts: `Enabled` must be `true` or `false` (a string such as `"false"` or an empty value is rejected), and any other setting fails [configuration validation](#configuration-validation):
 
 ```yaml
 # Turn off every Documentation/* validator at once
