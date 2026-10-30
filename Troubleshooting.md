@@ -96,8 +96,10 @@ bundle update --conservative yard-lint
 
 **Error Example**:
 ```
-Error: Unknown validator: 'UndocumentedMethod'
-  Did you mean: Documentation/UndocumentedObjects?
+Configuration Error:
+Invalid configuration detected:
+  Unknown validator: 'UndocumentedMethod'
+    See https://github.com/mensfeld/yard-lint/wiki/Validators for all available validators
 ```
 
 **Cause**: Typo in validator name or missing category prefix.
@@ -123,9 +125,11 @@ Documentation/UndocumentedObjects:
 
 **Error Example**:
 ```
-Error: Invalid Severity for Documentation/UndocumentedObjects: 'erro'
-  Valid values: error, warning, convention, never
-  Did you mean: error?
+Configuration Error:
+Invalid configuration detected:
+  Invalid Severity for Documentation/UndocumentedObjects: 'erro'
+    Valid values: error, warning, convention, never
+    Did you mean: error?
 ```
 
 **Cause**: Typo in severity level.
@@ -199,8 +203,8 @@ yard-lint --init
 
 **Error Example**:
 ```
-Error: Invalid YAML in .yard-lint.yml
-  mapping values are not allowed in this context
+Configuration Error:
+Invalid YAML in /path/to/project/.yard-lint.yml: (/path/to/project/.yard-lint.yml): mapping values are not allowed in this context at line 3 column 12
 ```
 
 **Cause**: YAML formatting errors.
