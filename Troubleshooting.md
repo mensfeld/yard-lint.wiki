@@ -178,6 +178,11 @@ Documentation/UndocumentedObjects:
 
 **Problem**: YARD-Lint can't find `.yard-lint.yml`.
 
+**Error Example**:
+```
+Configuration Error: Config file not found: config/yard-lint.yml
+```
+
 **Cause**: Config file not in expected location.
 
 **Solutions**:
@@ -215,6 +220,35 @@ Invalid YAML in /path/to/project/.yard-lint.yml: (/path/to/project/.yard-lint.ym
 
 2. Common YAML mistakes:
 ```yaml
+# Wrong: Inconsistent indentation
+Documentation/UndocumentedObjects:
+  Enabled: true
+   Severity: warning
+
+# Right: Consistent 2-space indentation
+Documentation/UndocumentedObjects:
+  Enabled: true
+  Severity: warning
+
+# Wrong: Unquoted pattern that starts with *
+AllValidators:
+  Exclude:
+    - **/vendor/**
+
+# Right: Quoted pattern
+AllValidators:
+  Exclude:
+    - '**/vendor/**'
+```
+
+The inconsistent indentation gives the error shown above. The unquoted pattern gives:
+```
+Configuration Error:
+Invalid YAML in /path/to/project/.yard-lint.yml: (/path/to/project/.yard-lint.yml): did not find expected alphabetic or numeric character while scanning an alias at line 3 column 7
+```
+
+3. A missing space after a colon is valid YAML, so it gives no YAML error. YAML reads `Enabled:true` as a string, and YARD-Lint reports a configuration error instead:
+```yaml
 # Wrong: Missing space after colon
 Documentation/UndocumentedObjects:
   Enabled:true
@@ -222,16 +256,12 @@ Documentation/UndocumentedObjects:
 # Right: Space after colon
 Documentation/UndocumentedObjects:
   Enabled: true
+```
 
-# Wrong: Inconsistent indentation
-AllValidators:
- Exclude:
-    - 'vendor/**/*'
-
-# Right: Consistent 2-space indentation
-AllValidators:
-  Exclude:
-    - 'vendor/**/*'
+```
+Configuration Error:
+Invalid configuration detected:
+  Invalid configuration for validator 'Documentation/UndocumentedObjects': expected a Hash, got String
 ```
 
 ## Git and Diff Mode Issues
