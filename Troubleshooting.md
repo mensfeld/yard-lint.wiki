@@ -176,28 +176,28 @@ Documentation/UndocumentedObjects:
 
 ### Configuration File Not Found
 
-**Problem**: YARD-Lint can't find `.yard-lint.yml`.
+**Problem**: The file given with `--config` does not exist. YARD-Lint stops with exit code 1.
 
 **Error Example**:
 ```
 Configuration Error: Config file not found: config/yard-lint.yml
 ```
 
-**Cause**: Config file not in expected location.
+**Cause**: The `--config` path is wrong. A relative path is resolved from the current directory. This error comes only from `--config`: without it, YARD-Lint searches for `.yard-lint.yml` in the current directory and its parents and uses the first file found. If it finds none, it runs with the default configuration and shows no error (see [Configuration Discovery](Configuration#configuration-discovery)).
 
 **Solutions**:
 
-1. Check current directory:
+1. Check the path you pass to `--config`:
 ```bash
-ls -la .yard-lint.yml
+ls -la config/yard-lint.yml
 ```
 
-2. Specify config path:
+2. Fix the path, or run from the directory that the relative path starts from:
 ```bash
 yard-lint lib/ --config config/yard-lint.yml
 ```
 
-3. Generate new config:
+3. Remove `--config` to use the `.yard-lint.yml` found by discovery, or generate one in the current directory:
 ```bash
 yard-lint --init
 ```
