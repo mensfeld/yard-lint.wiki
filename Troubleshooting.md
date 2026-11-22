@@ -615,9 +615,9 @@ gem 'yard-lint', '1.2.3'  # Not '~> 1.2'
 
 ## Common Error Messages
 
-### "Missing @param tag for 'parameter_name'"
+### "The `method_name` method has no @param for: parameter_name"
 
-**Meaning**: Method parameter not documented.
+**Meaning**: Method parameter not documented. With [`CheckParameterNames: false`](Validators#documentationundocumentedmethodarguments), the message reads "The `method_name` method is missing documentation for some of the arguments." instead.
 
 **Solution**:
 ```ruby
