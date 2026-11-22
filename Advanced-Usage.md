@@ -564,11 +564,11 @@ yard-lint lib/ --format json
   "offenses": [
     {
       "severity": "warning",
-      "name": "UndocumentedObjects",
+      "name": "UndocumentedObject",
       "validator": "Documentation/UndocumentedObjects",
-      "message": "Missing documentation for method `save`",
-      "location": "lib/user.rb",
-      "location_line": 10
+      "message": "Documentation required for `User#save`",
+      "location": "/home/me/myproj/lib/user.rb",
+      "location_line": 13
     }
   ]
 }
@@ -581,7 +581,7 @@ yard-lint lib/ --format json
 | `offense_count` | Integer | Total number of offenses |
 | `offenses` | Array | Array of offense objects |
 | `offenses[].severity` | String | `"error"`, `"warning"`, or `"convention"` |
-| `offenses[].name` | String | Short offense name (e.g. `"UndocumentedObjects"`) |
+| `offenses[].name` | String | Short offense name (e.g. `"UndocumentedObject"`) |
 | `offenses[].validator` | String | Full validator config key (e.g. `"Documentation/UndocumentedObjects"`) |
 | `offenses[].message` | String | Human-readable offense description |
 | `offenses[].location` | String | Absolute file path |
@@ -668,6 +668,8 @@ Found 3 offense(s):
 ```
 
 Each offense is a `[CHAR] file:line` line, where `CHAR` is `E` (error), `W` (warning), or `C` (convention), followed by an indented `Validator/Name: message` line. Offenses are grouped by validator.
+
+Paths are relative to the current directory for files inside it, and absolute for other files. Quickfix output does the same. JSON output keeps absolute paths.
 
 ### Quickfix Format
 
