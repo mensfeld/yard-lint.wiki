@@ -108,8 +108,14 @@ Some cops are automatically disabled for examples because they don't make sense:
 
 Output:
 ```
-lib/user.rb:10: [convention] Style violation in example: Use single quotes
-lib/user.rb:11: [convention] Style violation in example: Favor modifier if usage
+[C] lib/user.rb:9
+    Tags/ExampleStyle: Object `User#create` has style offense in @example 'Create a user': Style/StringLiterals: Prefer single-quoted strings when you don't need string interpolation or special symbols.
+
+[C] lib/user.rb:9
+    Tags/ExampleStyle: Object `User#create` has style offense in @example 'Create a user': Layout/ExtraSpacing: Unnecessary spacing detected.
+
+[C] lib/user.rb:9
+    Tags/ExampleStyle: Object `User#create` has style offense in @example 'Create a user': Style/IfUnlessModifier: Favor modifier `if` usage when having a single-line body. Another good alternative is the usage of control flow `&&`/`||`.
 ```
 
 ### Best Practices
@@ -157,12 +163,18 @@ yard-lint lib/ --stats
 
 Output:
 ```
-Documentation Coverage: 85.5%
-  Total objects:      120
-  Documented:         102
-  Undocumented:       18
+Documentation Coverage: 83.33%
+  Total objects:      6
+  Documented:         5
+  Undocumented:       1
 
-120 files inspected, 18 offenses detected
+3 offense(s) detected
+  Errors:      1
+  Warnings:    1
+  Conventions: 1
+
+Found 3 offense(s):
+...
 ```
 
 ### Enforce Minimum Coverage
@@ -235,12 +247,16 @@ yard-lint lib/ --quiet --min-coverage 80
 
 Output:
 ```
-Documentation Coverage: 85.5%
-  Total objects:      120
-  Documented:         102
-  Undocumented:       18
+Documentation Coverage: 83.33%
+  Total objects:      6
+  Documented:         5
+  Undocumented:       1
+  Status:             ✓ Meets minimum (80.0%)
 
-120 files inspected, 18 offenses detected
+3 offense(s) detected
+  Errors:      1
+  Warnings:    1
+  Conventions: 1
 ```
 
 ### Progressive Coverage Enforcement
@@ -430,7 +446,7 @@ yard-lint lib/ --format quickfix
 yard-lint lib/ --format sarif
 yard-lint lib/ --quiet
 yard-lint lib/ --stats
-yard-lint lib/ --no-progress  # Disable progress bar
+yard-lint lib/ --no-progress  # Disable progress indicator
 ```
 
 An unrecognised `--format` value is rejected immediately, before any files are analyzed, so you get a fast error instead of waiting for a full run to finish.
@@ -446,7 +462,7 @@ Example:
 cat lib/foo.rb | yard-lint --stdin lib/foo.rb
 ```
 
-Useful for editor integrations and pre-commit hooks that pipe file content directly. The progress indicator is automatically disabled when reading from stdin.
+Useful for editor integrations and pre-commit hooks that pipe file content directly. `--stdin` does not change the progress indicator: by default it is shown when stdout is a TTY and hidden for `--format quickfix` and `--format sarif`; `--progress` and `--no-progress` override this.
 
 ### Coverage Options
 
@@ -639,12 +655,19 @@ Offenses then show up under the repository's **Security → Code scanning** aler
 ### Text Output (Default)
 
 ```
-lib/user.rb:10: [warning] Missing documentation for method 'save'
-lib/user.rb:15: [error] Unknown tag @params (did you mean '@param'?)
-lib/order.rb:5: [convention] Tags are not in the correct order
+Found 3 offense(s):
 
-120 files inspected, 18 offenses detected
+[W] lib/user.rb:7
+    Documentation/UndocumentedObjects: Documentation required for `User#destroy`
+
+[C] lib/order.rb:6
+    Tags/Order: The `total` has yard tags in an invalid order. Following tags need to be in the presented order: `param`, `return`.
+
+[E] lib/user.rb:12
+    Warnings/UnknownTag: Unknown tag @params (did you mean '@param'?)
 ```
+
+Each offense is a `[CHAR] file:line` line, where `CHAR` is `E` (error), `W` (warning), or `C` (convention), followed by an indented `Validator/Name: message` line. Offenses are grouped by validator.
 
 ### Quickfix Format
 
@@ -662,9 +685,9 @@ yard-lint lib/ --format quickfix
 
 Output:
 ```
-lib/user.rb:10: W: Documentation/UndocumentedObjects: Missing documentation for `save`
-lib/user.rb:15: E: Warnings/UnknownTag: Unknown tag @params (did you mean '@param'?)
-lib/order.rb:5: C: Tags/Order: Tags are not in the correct order
+lib/user.rb:7: W: Documentation/UndocumentedObjects: Documentation required for `User#destroy`
+lib/order.rb:6: C: Tags/Order: The `total` has yard tags in an invalid order. Following tags need to be in the presented order: `param`, `return`.
+lib/user.rb:12: E: Warnings/UnknownTag: Unknown tag @params (did you mean '@param'?)
 ```
 
 **Vim integration**:
@@ -690,7 +713,10 @@ yard-lint lib/ --quiet
 
 Output:
 ```
-120 files inspected, 18 offenses detected
+3 offense(s) detected
+  Errors:      1
+  Warnings:    1
+  Conventions: 1
 ```
 
 ### With Statistics
@@ -701,23 +727,35 @@ yard-lint lib/ --stats
 
 Output:
 ```
-lib/user.rb:10: [warning] Missing documentation for method 'save'
-...
+Documentation Coverage: 83.33%
+  Total objects:      6
+  Documented:         5
+  Undocumented:       1
 
-Documentation Coverage: 85.5%
-  Total objects:      120
-  Documented:         102
-  Undocumented:       18
+3 offense(s) detected
+  Errors:      1
+  Warnings:    1
+  Conventions: 1
 
-120 files inspected, 18 offenses detected
+Found 3 offense(s):
+
+[W] lib/user.rb:7
+    Documentation/UndocumentedObjects: Documentation required for `User#destroy`
+
+[C] lib/order.rb:6
+    Tags/Order: The `total` has yard tags in an invalid order. Following tags need to be in the presented order: `param`, `return`.
+
+[E] lib/user.rb:12
+    Warnings/UnknownTag: Unknown tag @params (did you mean '@param'?)
 ```
 
 ### Progress Indicator
 
-By default, shows progress bar on TTY:
+By default, when stdout is a TTY, YARD-Lint prints the number of enabled validators once. Below it, one `[N/M] Validator` line shows the running validator; it is rewritten for each validator and cleared when the run ends:
 
 ```
-Linting files: ████████████░░░░░░░░ 60% (72/120)
+Inspecting with 30 validators
+[19/30] Tags/Order
 ```
 
 Disable with `--no-progress`:

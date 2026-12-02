@@ -393,12 +393,14 @@ fatal: bad revision 'origin/main...HEAD'
 - Complete documentation for changed files
 - Consistent documentation quality
 
-If you only want to lint specific files, use the path argument:
+If you only want to lint a specific file, use the path argument:
 
 ```bash
-# Lint only specific files
-yard-lint lib/user.rb lib/order.rb
+# Lint only one file
+yard-lint lib/user.rb
 ```
+
+YARD-Lint takes one `PATH`. Further paths are ignored without a warning.
 
 ## Best Practices
 

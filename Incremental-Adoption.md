@@ -114,8 +114,13 @@ yard-lint lib/
 
 # 4. Run yard-lint to see violations for those files
 yard-lint lib/
-# lib/models/user.rb:5: [warning] Missing documentation for method 'save'
-# lib/models/user.rb:10: [warning] Missing @param tag for 'name'
+# Found 2 offense(s):
+#
+# [W] lib/models/user.rb:5
+#     Documentation/UndocumentedObjects: Documentation required for `User#save`
+#
+# [W] lib/models/user.rb:10
+#     Documentation/UndocumentedObjects: Documentation required for `User#name`
 
 # 5. Fix the violations
 # (Add documentation to lib/models/user.rb)
