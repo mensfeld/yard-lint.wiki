@@ -579,7 +579,7 @@ yard-lint lib/ --format json
 yard-lint lib/ --format json > report.json
 
 # Parse in CI script
-jq '.summary.total_offenses' report.json
+jq '.offense_count' report.json
 ```
 
 **2. Custom Reporting**:

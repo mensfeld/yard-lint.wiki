@@ -596,7 +596,7 @@ Use [shields.io](https://shields.io/) with dynamic JSON:
 ```yaml
 - name: Generate coverage badge data
   run: |
-    COVERAGE=$(bundle exec yard-lint lib/ --format json --stats | jq '.summary.coverage.percentage')
+    COVERAGE=$(bundle exec yard-lint lib/ --stats | sed -n 's/^Documentation Coverage: \(.*\)%$/\1/p')
     echo "{\"schemaVersion\":1,\"label\":\"docs coverage\",\"message\":\"${COVERAGE}%\",\"color\":\"green\"}" > coverage-badge.json
 
 - name: Upload badge data
