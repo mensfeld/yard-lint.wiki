@@ -19,14 +19,14 @@ YARD-Lint includes 40 validators organized into four categories: Documentation, 
 | Validator | Description | Default | Configuration Options |
 |-----------|-------------|---------|----------------------|
 | **Documentation Validators** |
-| `Documentation/UndocumentedObjects` | Checks for classes, modules, and methods without documentation | Enabled (warning) | `Enabled`, `Severity`, `Exclude`, `ExcludedMethods`, `AllowedParentClasses` |
+| `Documentation/UndocumentedObjects` | Checks for classes, modules, methods, and constants without documentation | Enabled (warning) | `Enabled`, `Severity`, `Exclude`, `ExcludedMethods`, `ExcludedObjects`, `AllowedParentClasses` |
 | `Documentation/UndocumentedMethodArguments` | Checks for method parameters without `@param` tags (matched to each `@param` by name, so a misnamed tag is caught) | Enabled (warning) | `Enabled`, `Severity`, `Exclude`, `CheckParameterNames`, `SkipFullyUndocumented`, `AllowedMethods`, `AllowedParentClasses` |
 | `Documentation/UndocumentedBooleanMethods` | Checks that question mark methods document their boolean return | Enabled (warning) | `Enabled`, `Severity`, `Exclude`, `AllowedParentClasses` |
 | `Documentation/UndocumentedOptions` | Detects methods with options hash/kwargs parameters but no `@option` tags | Enabled (warning) | `Enabled`, `Severity`, `Exclude`, `AllowedParentClasses` |
 | `Documentation/MissingReturn` | Requires `@return` tags on all methods (opt-in for strict documentation) | Disabled (opt-in) | `Enabled`, `Severity`, `Exclude`, `ExcludedMethods`, `AllowedParentClasses` |
 | `Documentation/MarkdownSyntax` | Detects common markdown syntax errors in documentation (unclosed backticks, invalid list markers, etc.) | Enabled (warning) | `Enabled`, `Severity`, `Exclude` |
 | `Documentation/EmptyCommentLine` | Detects empty `#` lines at the start or end of documentation blocks | Enabled (convention) | `Enabled`, `Severity`, `Exclude`, `EnabledPatterns` |
-| `Documentation/BlankLineBeforeDefinition` | Detects blank lines between documentation and definitions (single blank = convention violation, 2+ blank = orphaned docs) | Enabled (convention) | `Enabled`, `Severity`, `OrphanedSeverity`, `Exclude`, `EnabledPatterns` |
+| `Documentation/BlankLineBeforeDefinition` | Detects blank lines between documentation and definitions (single blank = convention violation, 2+ blank = orphaned docs) | Enabled (convention) | `Enabled`, `Severity`, `OrphanedSeverity`, `Exclude`, `EnabledPatterns`, `IgnoredCommentPatterns` |
 | `Documentation/OrphanedDocComment` | Detects YARD-tagged comment blocks not attached to any documentable construct (YARD silently drops them) | Enabled (warning) | `Enabled`, `Severity`, `Exclude` |
 | `Documentation/LineLength` | Detects documentation comment lines exceeding a configured maximum length | Disabled (opt-in) | `Enabled`, `Severity`, `Exclude`, `MaxLength` |
 | `Documentation/UnderfilledLines` | Detects documentation prose that wraps before using the available line width (the inverse of `LineLength`) | Disabled (opt-in) | `Enabled`, `Severity`, `Exclude`, `MaxLength`, `MinTrailingSpace`, `MinParagraphLines`, `SentenceEndChars`, `SkipNonAscii` |
@@ -40,10 +40,10 @@ YARD-Lint includes 40 validators organized into four categories: Documentation, 
 | `Tags/TypeSyntax` | Validates YARD type syntax (detects unclosed brackets, empty generics, etc.) | Enabled (warning) | `Enabled`, `Severity`, `Exclude`, `ValidatedTags` |
 | `Tags/NonAsciiType` | Detects non-ASCII characters in type specifications (e.g., `…`, `→`, `—`) | Enabled (warning) | `Enabled`, `Severity`, `Exclude`, `ValidatedTags` |
 | `Tags/MeaninglessTag` | Detects `@param`/`@option` tags on classes, modules, or constants (only valid on methods) | Enabled (warning) | `Enabled`, `Severity`, `Exclude`, `CheckedTags`, `InvalidObjectTypes` |
-| `Tags/CollectionType` | Enforces `Hash{K => V}` over `Hash<K, V>` (YARD standard collection syntax) | Enabled (convention) | `Enabled`, `Severity`, `Exclude`, `ValidatedTags` |
+| `Tags/CollectionType` | Enforces `Hash{K => V}` over `Hash<K, V>` (YARD standard collection syntax) | Enabled (convention) | `Enabled`, `Severity`, `Exclude`, `ValidatedTags`, `EnforcedStyle` |
 | `Tags/TagTypePosition` | Validates type annotation position (`@param name [Type]` vs `@param [Type] name`) | Enabled (convention) | `Enabled`, `Severity`, `Exclude`, `CheckedTags`, `EnforcedStyle` |
 | `Tags/ApiTags` | Enforces `@api` tags on public objects | Disabled (opt-in) | `Enabled`, `Severity`, `Exclude`, `AllowedApis` |
-| `Tags/OptionTags` | Requires `@option` tags for methods with options parameters | Enabled (warning) | `Enabled`, `Severity`, `Exclude` |
+| `Tags/OptionTags` | Requires `@option` tags for methods with options parameters | Enabled (warning) | `Enabled`, `Severity`, `Exclude`, `ParameterNames` |
 | `Tags/ExampleSyntax` | Validates Ruby syntax in `@example` tags to catch broken code examples | Enabled (warning) | `Enabled`, `Severity`, `Exclude`, `SkipNonRuby` |
 | `Tags/ExampleStyle` | Validates code style in `@example` tags using RuboCop or StandardRB | Disabled (opt-in) | `Enabled`, `Severity`, `Exclude`, `Linter`, `SkipPatterns`, `DisabledCops` |
 | `Tags/RedundantParamDescription` | Detects meaningless parameter descriptions that add no value beyond the parameter name | Enabled (convention) | `Enabled`, `Severity`, `Exclude`, `CheckedTags`, `Articles`, `MaxRedundantWords`, `GenericTerms`, `LowValueConnectors`, `LowValueVerbs`, `EnabledPatterns` |
@@ -69,7 +69,7 @@ These validators ensure code objects have proper documentation.
 
 ### Documentation/UndocumentedObjects
 
-**Description**: Checks for classes, modules, and methods without documentation.
+**Description**: Checks for classes, modules, methods, and constants without documentation.
 
 **Default**: Enabled (warning)
 
@@ -88,6 +88,19 @@ Documentation/UndocumentedObjects:
 - **Exact names**: `'method_name'` - Excludes all methods with this name
 - **Arity notation**: `'method_name/N'` - Excludes only if method has N parameters
 - **Regex patterns**: `'/pattern/'` - Excludes methods matching the regex
+
+`ExcludedMethods` matches only the method name (the part after the final `#` or `.`) and never applies to classes, modules, or constants.
+
+**ExcludedObjects** (default `[]`): Excludes any object - class, module, method, or constant - by its fully-qualified name. Use it to skip constants, or to exclude one object without matching same-named objects elsewhere. It accepts exact names, arity notation (methods only), and regex patterns matched against the full path:
+
+```yaml
+Documentation/UndocumentedObjects:
+  ExcludedObjects:
+    - 'MyApp::Config::DEFAULTS'   # exact fully-qualified constant
+    - '/^MyApp::Keys::KEY_/'      # every KEY_* constant under MyApp::Keys
+    - '/^MyApp::Internal#/'       # every method on MyApp::Internal
+    - 'MyApp::Api#call/1'         # only MyApp::Api#call with exactly 1 param
+```
 
 **AllowedParentClasses**: Skip the check for all objects whose class (or enclosing class) inherits from one of the listed classes. Useful for skipping Rails models, error subclasses, etc.
 
@@ -287,9 +300,25 @@ end
 
 **Default**: Enabled (convention)
 
+**Configuration Options**:
+```yaml
+Documentation/BlankLineBeforeDefinition:
+  Enabled: true
+  Severity: convention           # Single blank line
+  OrphanedSeverity: convention   # 2+ blank lines (orphaned docs)
+  EnabledPatterns:
+    SingleBlankLine: true
+    OrphanedDocs: true
+  IgnoredCommentPatterns:
+    - '/\A#\s*\w[\w:]*\s*=/'   # commented-out assignments, e.g. "# KEY = 1"
+    - 'FIXME'                  # a comment with the word FIXME
+```
+
 **Severity Levels**:
-- Single blank line = convention violation
-- 2+ blank lines = orphaned documentation (YARD ignores it) - higher severity
+- Single blank line: reported with `Severity`
+- 2+ blank lines: orphaned documentation (YARD ignores it), reported with `OrphanedSeverity`. Both default to `convention`; the strict template (`yard-lint --init --strict`) sets both to `error`.
+
+**IgnoredCommentPatterns** (default `[]`): Comment lines matching any listed pattern are not treated as documentation, so a blank line below them is not reported. Use it for commented-out code, `# FIXME` notes, or section separators. Each entry is a `/regex/` or a literal matched as a whole word (`api` does not match inside `rapid`).
 
 **Example Violation**:
 ```ruby
@@ -704,6 +733,15 @@ end
 
 **Default**: Enabled (convention)
 
+**Configuration Options**:
+```yaml
+Tags/CollectionType:
+  Enabled: true
+  Severity: convention
+  ValidatedTags: [param, option, return, yieldreturn, yieldparam, raise]
+  EnforcedStyle: long  # 'long' for Hash{K => V} (YARD standard), 'short' for {K => V}
+```
+
 **Example Violation**:
 ```ruby
 # Bad: Using Hash<K, V> syntax
@@ -771,6 +809,17 @@ end
 **Description**: Requires `@option` tags for methods with options parameters.
 
 **Default**: Enabled (warning)
+
+**Configuration Options**:
+```yaml
+Tags/OptionTags:
+  Enabled: true
+  Severity: warning
+  ParameterNames:  # Parameters treated as options hashes
+    - options
+    - opts
+    - kwargs
+```
 
 ### Tags/ExampleSyntax
 
