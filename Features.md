@@ -414,6 +414,35 @@ Tags/ForbiddenTags:
 
 **Related Validators**: `Tags/ForbiddenTags`
 
+### Overload Tag Consistency
+
+**What it does**: Checks the tags of each `@overload` against that overload's own signature: `@param` names, missing `@param` and `@return` tags.
+
+**Why it matters**: YARD checks `@param` names only against the method's own signature, never the tags inside an `@overload`, so a wrong name there gets no warning.
+
+**Example Violation**:
+```ruby
+# Bad: reports Overload 'fetch(key)' documents @param 'name', which is not in its signature
+#   and Overload 'fetch(key)' has no @param for 'key'
+# @overload fetch(key)
+#   @param name [String] the cache key to look up
+#   @return [Object]
+def fetch(*args); end
+```
+
+**Example Fix**:
+```ruby
+# Good: the overload documents its own parameter
+# @overload fetch(key)
+#   @param key [String] the cache key to look up
+#   @return [Object]
+def fetch(*args); end
+```
+
+**Configuration**: `Tags/OverloadConsistency` (enabled by default, severity `warning`)
+
+**Related Validators**: `Tags/OverloadConsistency`
+
 ## Code Example Validation
 
 ### Example Code Syntax Validation
@@ -686,6 +715,43 @@ require "some_gem"
 ```
 
 **Related Validators**: `Documentation/OrphanedDocComment`
+
+### Duplicate Namespace Documentation
+
+**What it does**: Detects namespaces (modules and classes) that carry a documentation comment in more than one file. Methods and constants are not checked.
+
+**Why it matters**: When a namespace is reopened in several files and documented in more than one of them, YARD keeps only one docstring and silently discards the rest.
+
+**Example Violation**:
+```ruby
+# a.rb
+# Handles user operations
+module Users
+  class Create; end
+end
+
+# b.rb
+# Bad: Users is documented again; YARD keeps only one of the two docstrings
+# User-related helpers
+module Users
+  class Update; end
+end
+```
+
+**Example Fix**:
+```ruby
+# Good: document Users in a.rb only and reopen it bare in b.rb
+
+# b.rb
+
+module Users
+  class Update; end
+end
+```
+
+**Configuration**: `Documentation/DuplicateNamespaceComment` (enabled by default, severity `warning`)
+
+**Related Validators**: `Documentation/DuplicateNamespaceComment`
 
 ### Documentation Line Length
 
