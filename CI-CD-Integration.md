@@ -32,7 +32,7 @@ jobs:
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
         with:
-          ruby-version: '3.2'
+          ruby-version: '3.4'
           bundler-cache: true
 
       - name: Run YARD-Lint
@@ -58,7 +58,7 @@ jobs:
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
         with:
-          ruby-version: '3.2'
+          ruby-version: '3.4'
           bundler-cache: true
 
       - name: Run YARD-Lint on changed files
@@ -87,7 +87,7 @@ jobs:
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
         with:
-          ruby-version: '3.2'
+          ruby-version: '3.4'
           bundler-cache: true
 
       - name: Check documentation coverage
@@ -111,7 +111,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        ruby-version: ['3.0', '3.1', '3.2', '3.3']
+        ruby-version: ['3.3', '3.4', '4.0']
 
     steps:
       - uses: actions/checkout@v4
@@ -145,7 +145,7 @@ jobs:
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
         with:
-          ruby-version: '3.2'
+          ruby-version: '3.4'
           bundler-cache: true
 
       - name: Run YARD-Lint
@@ -178,7 +178,7 @@ jobs:
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
         with:
-          ruby-version: '3.2'
+          ruby-version: '3.4'
           bundler-cache: true
 
       - name: Run YARD-Lint
@@ -245,7 +245,7 @@ Run yard-lint from the repository root so the SARIF paths resolve onto your file
 # .gitlab-ci.yml
 yard-lint:
   stage: test
-  image: ruby:3.2
+  image: ruby:3.4
   before_script:
     - bundle install
   script:
@@ -258,7 +258,7 @@ yard-lint:
 # .gitlab-ci.yml
 yard-lint:
   stage: test
-  image: ruby:3.2
+  image: ruby:3.4
   before_script:
     - bundle install
   script:
@@ -274,7 +274,7 @@ yard-lint:
 # .gitlab-ci.yml
 yard-lint:
   stage: test
-  image: ruby:3.2
+  image: ruby:3.4
   before_script:
     - bundle install
   script:
@@ -292,7 +292,7 @@ yard-lint:
 # .gitlab-ci.yml
 yard-lint:
   stage: test
-  image: ruby:3.2
+  image: ruby:3.4
   before_script:
     - bundle install
   script:
@@ -312,7 +312,7 @@ version: 2.1
 jobs:
   yard-lint:
     docker:
-      - image: cimg/ruby:3.2
+      - image: cimg/ruby:3.4
     steps:
       - checkout
       - restore_cache:
@@ -345,7 +345,7 @@ version: 2.1
 jobs:
   yard-lint:
     docker:
-      - image: cimg/ruby:3.2
+      - image: cimg/ruby:3.4
     steps:
       - checkout
       - run:
@@ -689,7 +689,7 @@ run: bundle exec yard-lint lib/ --quiet --min-coverage 80
 ### 8. Set Explicit Ruby Version
 
 ```yaml
-ruby-version: '3.2'  # Not 'latest' or '3'
+ruby-version: '3.4'  # Not 'latest' or '3'
 ```
 
 ### 9. Combine with Other Linters

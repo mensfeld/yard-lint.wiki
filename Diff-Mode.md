@@ -187,7 +187,7 @@ yard-lint:
 jobs:
   lint:
     docker:
-      - image: circleci/ruby:3.0
+      - image: cimg/ruby:3.4
     steps:
       - checkout
       - run: bundle install

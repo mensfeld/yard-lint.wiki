@@ -551,7 +551,7 @@ ExcludedMethods:
 1. **Different Ruby versions**:
 ```yaml
 # Lock Ruby version in CI
-ruby-version: '3.2.0'  # Not '3.2' or 'latest'
+ruby-version: '3.4.0'  # Not '3.4' or 'latest'
 ```
 
 2. **Different gem versions**:
