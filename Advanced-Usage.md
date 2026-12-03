@@ -414,7 +414,7 @@ Complete reference of all command-line options.
 ### Basic Options
 
 ```bash
-yard-lint [options] PATH
+yard-lint [options] [PATH]
 ```
 
 | Option | Description |
