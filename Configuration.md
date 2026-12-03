@@ -128,7 +128,7 @@ Tags/MeaninglessTag:
     - constant
 
 Tags/CollectionType:
-  Description: 'Validates Hash collection syntax (enforces Hash{K => V} over Hash<K, V>).'
+  Description: 'Validates Hash and Array collection syntax consistency.'
   Enabled: true
   Severity: convention
   ValidatedTags:
@@ -136,6 +136,11 @@ Tags/CollectionType:
     - option
     - return
     - yieldreturn
+    - yieldparam
+    - raise
+  # EnforcedStyle: 'long' (Hash{K => V}, Array<String>)
+  #                or 'short' ({K => V}, <String>)
+  EnforcedStyle: long
 
 Tags/TagTypePosition:
   Description: 'Validates type annotation position in tags.'

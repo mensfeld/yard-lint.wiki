@@ -40,7 +40,7 @@ YARD-Lint includes 40 validators organized into four categories: Documentation, 
 | `Tags/TypeSyntax` | Validates YARD type syntax (detects unclosed brackets, empty generics, etc.) | Enabled (warning) | `Enabled`, `Severity`, `Exclude`, `ValidatedTags` |
 | `Tags/NonAsciiType` | Detects non-ASCII characters in type specifications (e.g., `…`, `→`, `—`) | Enabled (warning) | `Enabled`, `Severity`, `Exclude`, `ValidatedTags` |
 | `Tags/MeaninglessTag` | Detects `@param`/`@option` tags on classes, modules, or constants (only valid on methods) | Enabled (warning) | `Enabled`, `Severity`, `Exclude`, `CheckedTags`, `InvalidObjectTypes` |
-| `Tags/CollectionType` | Enforces `Hash{K => V}` over `Hash<K, V>` (YARD standard collection syntax) | Enabled (convention) | `Enabled`, `Severity`, `Exclude`, `ValidatedTags`, `EnforcedStyle` |
+| `Tags/CollectionType` | Enforces the configured Hash and Array collection style (default `long`: `Hash{K => V}`, `Array<String>`) | Enabled (convention) | `Enabled`, `Severity`, `Exclude`, `ValidatedTags`, `EnforcedStyle` |
 | `Tags/TagTypePosition` | Validates type annotation position (`@param name [Type]` vs `@param [Type] name`) | Enabled (convention) | `Enabled`, `Severity`, `Exclude`, `CheckedTags`, `EnforcedStyle` |
 | `Tags/ApiTags` | Enforces `@api` tags on public objects | Disabled (opt-in) | `Enabled`, `Severity`, `Exclude`, `AllowedApis` |
 | `Tags/OptionTags` | Requires `@option` tags for methods with options parameters | Enabled (warning) | `Enabled`, `Severity`, `Exclude`, `ParameterNames` |
@@ -729,7 +729,7 @@ end
 
 ### Tags/CollectionType
 
-**Description**: Enforces `Hash{K => V}` over `Hash<K, V>` (YARD standard).
+**Description**: Enforces the Hash and Array collection style set by `EnforcedStyle`: `long` (`Hash{K => V}`, `Array<String>`; default, YARD standard) or `short` (`{K => V}`, `<String>`).
 
 **Default**: Enabled (convention)
 
