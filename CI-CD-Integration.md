@@ -592,7 +592,7 @@ Add to your README.md:
 
 Use [shields.io](https://shields.io/) with dynamic JSON:
 
-1. Generate JSON report in CI:
+1. Generate the coverage badge JSON in CI:
 ```yaml
 - name: Generate coverage badge data
   run: |
