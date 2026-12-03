@@ -273,7 +273,7 @@ yard-lint lib/ --diff
 
 ### Combine with Other Options
 
-Diff mode works with all other CLI options:
+Diff mode can be combined with other options, for example:
 
 ```bash
 # Diff + quiet mode
@@ -291,6 +291,8 @@ yard-lint lib/ --diff main --format json
 # Diff + stats
 yard-lint lib/ --diff main --stats
 ```
+
+`--diff`, `--staged` and `--changed` are mutually exclusive: passing two different ones stops with an error (exit 1).
 
 ### Combine with Todo File
 
