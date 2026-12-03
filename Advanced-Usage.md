@@ -22,7 +22,7 @@ The `Tags/ExampleStyle` validator ensures code examples in `@example` tags follo
 ### Requirements
 
 - RuboCop or StandardRB gem must be installed in your project
-- Validator auto-detects which linter to use based on your project setup
+- Validator auto-detects which linter to use from your project's config files and Gemfile (see [Linter Detection](#linter-detection))
 
 ### Enable the Validator
 
@@ -68,7 +68,7 @@ Tags/ExampleStyle:
     - '/bad code/i'
     - '/anti-pattern/i'
 
-  # Override default disabled cops (replaces entire list)
+  # Override default disabled cops (replaces entire list; RuboCop only)
   DisabledCops:
     - 'Style/FrozenStringLiteralComment'
     - 'Layout/TrailingEmptyLines'
@@ -77,10 +77,18 @@ Tags/ExampleStyle:
 
 ### Linter Detection
 
-**Auto mode** (default):
-1. Checks for StandardRB gem → uses Standard if found
-2. Checks for RuboCop gem → uses RuboCop if found
-3. Warns if neither found
+**Auto mode** (default): the first match in the directory you run yard-lint from wins:
+1. `.standard.yml` exists → uses StandardRB
+2. `.rubocop.yml` exists → uses RuboCop
+3. `Gemfile` names the `standard` gem → uses StandardRB; names the `rubocop` gem → uses RuboCop
+4. `Gemfile.lock` lists `standard` → uses StandardRB; lists `rubocop` → uses RuboCop
+
+Each step also needs that linter's gem to be loadable. An installed gem alone does not select a linter.
+
+**No linter found**: the validator skips silently and reports nothing. Set `DEBUG` to see a warning:
+```
+[YARD::Lint] ExampleStyle validator enabled but no linter (RuboCop/StandardRB) found. Skipping.
+```
 
 **Force specific linter**:
 ```yaml
@@ -88,12 +96,21 @@ Tags/ExampleStyle:
   Linter: rubocop  # or 'standard'
 ```
 
+If the forced linter's gem cannot be loaded, the validator also skips silently.
+
 ### Default Disabled Cops
 
-Some cops are automatically disabled for examples because they don't make sense:
+With RuboCop, some cops are disabled for examples by default because they don't make sense:
 - `Style/FrozenStringLiteralComment` - Examples don't need magic comments
 - `Layout/TrailingEmptyLines` - Examples are extracted snippets
-- Additional cops based on linter
+- `Layout/TrailingWhitespace` - Examples are extracted snippets
+- `Layout/EndOfLine` - Examples are extracted snippets
+- `Metrics/MethodLength` - Examples are extracted snippets
+- `Metrics/AbcSize` - Examples are extracted snippets
+- `Metrics/CyclomaticComplexity` - Examples are extracted snippets
+- `Metrics/PerceivedComplexity` - Examples are extracted snippets
+
+**StandardRB**: yard-lint does not pass `DisabledCops` to StandardRB, so StandardRB's own defaults apply. They disable the `Style` and `Metrics` cops above, but `Layout/TrailingWhitespace`, `Layout/EndOfLine` and `Layout/TrailingEmptyLines` stay enabled. Configure exclusions in `.standard.yml`.
 
 ### Example Violations
 

@@ -880,6 +880,8 @@ Tags/ExampleStyle:
     - 'Style/FrozenStringLiteralComment'
 ```
 
+**DisabledCops**: Applies to RuboCop only. With StandardRB it has no effect: configure exclusions in `.standard.yml`.
+
 See [Advanced Usage](Advanced-Usage#validating-code-example-style) for details.
 
 ### Tags/RedundantParamDescription
