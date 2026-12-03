@@ -746,13 +746,20 @@ AllValidators:
 
 ### Q: Why is coverage reported as 0%?
 
-**A**: Possible causes:
+**A**: Either nothing is documented, or there is nothing to count. With no objects to count, coverage is 0%, and a `--min-coverage` above 0 fails. Possible causes:
 
 1. No documentable objects in checked files
-2. All objects excluded by configuration
+2. All objects excluded by configuration (e.g. every method matches `ExcludedMethods` of `Documentation/UndocumentedObjects`)
 3. YARD parsing errors (check for syntax errors)
 
-Run with `--stats` to see breakdown.
+Run with `--stats` to see breakdown. With nothing to count it shows:
+
+```
+Documentation Coverage: 0.0%
+  Total objects:      0
+  Documented:         0
+  Undocumented:       0
+```
 
 ## Getting Help
 
