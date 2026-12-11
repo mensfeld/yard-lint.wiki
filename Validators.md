@@ -744,7 +744,7 @@ Tags/CollectionType:
 
 **Example Violation**:
 ```ruby
-# Bad: Using Hash<K, V> syntax
+# Bad: Using Hash<K, V> syntax (with EnforcedStyle: long)
 # @param options [Hash<Symbol, String>] the options
 
 # Good: Using Hash{K => V} syntax
