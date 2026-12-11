@@ -749,7 +749,7 @@ AllValidators:
 **A**: Either nothing is documented, or there is nothing to count. With no objects to count, coverage is 0%, and a `--min-coverage` above 0 fails. Possible causes:
 
 1. No documentable objects in checked files
-2. All objects excluded by configuration (e.g. every method matches `ExcludedMethods` of `Documentation/UndocumentedObjects`)
+2. All objects excluded by configuration (e.g. every method matches `Documentation/UndocumentedObjects` `ExcludedMethods`, or every object matches its `ExcludedObjects`)
 3. YARD parsing errors (check for syntax errors)
 
 Run with `--stats` to see breakdown. With nothing to count it shows:
